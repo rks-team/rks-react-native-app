@@ -21,6 +21,8 @@ export type ColorTokens = {
   /** Primary button: navy on light, inverted (warm white) on dark. */
   buttonPrimaryBg: string;
   buttonPrimaryText: string;
+  /** Text/icons on saturated fills (error badge) and the logo plate. */
+  onAccent: string;
   /** Translucent backdrop behind sheets and dialogs. */
   overlay: string;
 };
@@ -40,6 +42,7 @@ export const lightColors: ColorTokens = {
   error: '#BB1B1B',
   buttonPrimaryBg: '#0A161E',
   buttonPrimaryText: '#F8F8F7',
+  onAccent: '#FFFFFF',
   overlay: 'rgba(10, 22, 30, 0.45)',
 };
 
@@ -58,5 +61,6 @@ export const darkColors: ColorTokens = {
   error: '#E05252',
   buttonPrimaryBg: '#F8F8F7',
   buttonPrimaryText: '#0A161E',
+  onAccent: '#FFFFFF',
   overlay: 'rgba(0, 0, 0, 0.6)',
 };

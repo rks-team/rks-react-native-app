@@ -1,8 +1,10 @@
 import * as Application from 'expo-application';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui';
 import { env, getConfigProblems } from '@/config/env';
 import type { ThemePreference } from '@/store/themeStore';
 import { useTheme } from '@/theme';
@@ -74,6 +76,10 @@ export default function SetupCheckScreen() {
             </View>
           ))}
         </View>
+
+        {__DEV__ ? (
+          <Button title="Component Gallery" arrow fullWidth onPress={() => router.push('/dev/gallery')} />
+        ) : null}
 
         {problems.length > 0 && (
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.error }]}>

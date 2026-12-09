@@ -1,0 +1,226 @@
+import {
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+  BottomSheetModal,
+  BottomSheetView,
+} from '@gorhom/bottom-sheet';
+import { forwardRef, type ReactNode, useCallback, useEffect } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
+
+import { useTheme } from '@/theme';
+
+import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { Heading, Text } from './Text';
+
+/* ───────────────────────── Bottom sheet ───────────────────────── */
+
+type SheetProps = {
+  title?: string;
+  children: ReactNode;
+  onDismiss?: () => void;
+};
+
+/**
+ * Brand bottom sheet (replaces web dialogs). Content-sized.
+ * Open with `ref.current?.present()`, close with `ref.current?.dismiss()`.
+ */
+export const Sheet = forwardRef<BottomSheetModal, SheetProps>(function Sheet(
+  { title, children, onDismiss },
+  ref,
+) {
+  const { colors, radius, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        opacity={1}
+        style={[props.style, { backgroundColor: colors.overlay }]}
+      />
+    ),
+    [colors.overlay],
+  );
+  return (
+    <BottomSheetModal
+      ref={ref}
+      onDismiss={onDismiss}
+      backdropComponent={renderBackdrop}
+      backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.sheet }}
+      handleIndicatorStyle={{ backgroundColor: colors.border, width: 40 }}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
+    >
+      <BottomSheetView
+        style={{
+          paddingHorizontal: spacing.screen,
+          paddingBottom: insets.bottom + spacing.lg,
+          gap: spacing.md,
+        }}
+      >
+        {title ? <Heading variant="section">{title}</Heading> : null}
+        {children}
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+});
+
+/* ───────────────────────── Confirm dialog ───────────────────────── */
+
+type ConfirmDialogProps = {
+  visible: boolean;
+  title: string;
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  loading?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+/** Centered confirm dialog for irreversible actions (logout, delete account, delete call). */
+export function ConfirmDialog({
+  visible,
+  title,
+  message,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  destructive = false,
+  loading = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  const { colors, radius, spacing } = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
+      <Pressable
+        accessibilityLabel="Close dialog"
+        style={[styles.backdrop, { backgroundColor: colors.overlay, padding: spacing.xl }]}
+        onPress={loading ? undefined : onCancel}
+      >
+        <Pressable
+          accessibilityViewIsModal
+          style={[
+            styles.dialog,
+            {
+              backgroundColor: colors.surface,
+              borderRadius: radius.sheet,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: spacing.xl,
+              gap: spacing.md,
+            },
+          ]}
+        >
+          <Heading variant="section">{title}</Heading>
+          {message ? <Text color="muted">{message}</Text> : null}
+          <View style={[styles.dialogActions, { gap: spacing.xs, marginTop: spacing.xs }]}>
+            <Button title={cancelLabel} variant="secondary" size="sm" onPress={onCancel} disabled={loading} />
+            <Button
+              title={confirmLabel}
+              variant={destructive ? 'destructive' : 'primary'}
+              size="sm"
+              onPress={onConfirm}
+              loading={loading}
+            />
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/* ───────────────────────── Toast ───────────────────────── */
+
+type ToastKind = 'info' | 'success' | 'error';
+type ToastItem = { id: number; kind: ToastKind; message: string };
+
+const useToastStore = create<{
+  current: ToastItem | null;
+  show: (kind: ToastKind, message: string) => void;
+  hide: () => void;
+}>((set) => ({
+  current: null,
+  show: (kind, message) => set({ current: { id: Date.now(), kind, message } }),
+  hide: () => set({ current: null }),
+}));
+
+/** Show a brief message. Copy rules (guide §6.6): short, calm, no exclamation marks. */
+export const toast = {
+  info: (message: string) => useToastStore.getState().show('info', message),
+  success: (message: string) => useToastStore.getState().show('success', message),
+  error: (message: string) => useToastStore.getState().show('error', message),
+};
+
+const TOAST_MS = 3500;
+
+/** Mount once near the root. */
+export function ToastHost() {
+  const { colors, radius, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
+  const current = useToastStore((s) => s.current);
+  const hide = useToastStore((s) => s.hide);
+
+  useEffect(() => {
+    if (!current) return;
+    const t = setTimeout(hide, TOAST_MS);
+    return () => clearTimeout(t);
+  }, [current, hide]);
+
+  if (!current) return null;
+  const icon: IconName =
+    current.kind === 'success'
+      ? 'checkmark-circle'
+      : current.kind === 'error'
+        ? 'alert-circle'
+        : 'information-circle';
+  const iconColor =
+    current.kind === 'success' ? colors.success : current.kind === 'error' ? colors.error : colors.primary;
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, styles.toastLayer, { paddingBottom: insets.bottom + spacing.xl }]}
+    >
+      <Animated.View key={current.id} entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(150)}>
+        <Pressable
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          onPress={hide}
+          style={[
+            styles.toast,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.button,
+              padding: spacing.md,
+              gap: spacing.sm,
+              marginHorizontal: spacing.screen,
+            },
+          ]}
+        >
+          <Icon name={icon} size={20} rawColor={iconColor} />
+          <Text variant="small" style={styles.flex}>
+            {current.message}
+          </Text>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'center' },
+  dialog: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  toastLayer: { justifyContent: 'flex-end' },
+  toast: { flexDirection: 'row', alignItems: 'center', borderWidth: 1 },
+  flex: { flex: 1 },
+});

@@ -39,3 +39,21 @@ large display phrases and ornaments, never for information-carrying or small tex
 ## Font scale
 
 `Text` and `TextInput` default to `maxFontSizeMultiplier = 1.3`: the system font size is respected up to 1.3×.
+
+## Components (T1.2)
+
+All design-system components live in `src/components/ui` and are exported from `@/components/ui`.
+Open **Component Gallery** from the setup screen (dev builds only, route `/dev/gallery`) to review them in both themes.
+
+| Group | Components |
+|---|---|
+| Text | `Text` (variant, colour token), `Heading` (`phrase` = the one gold italic phrase), `Label` (mono uppercase) |
+| Actions | `Button` (primary / secondary / ghost / destructive, `loading`, `arrow` for `↗`, `icon`), `IconButton` (round, needs `accessibilityLabel`) |
+| Surfaces | `Card` (default / info / notice, optional `onPress`), `Pill`, `Badge`, `Divider`, `InfoRow` |
+| Inputs | `TextInput` (label, hint, error), `PasswordInput`, `OTPInput` (paste + SMS autofill), `SegmentedControl`, `Switch`, `Checkbox` |
+| Overlays | `Sheet` (`@gorhom/bottom-sheet`; `ref.present()` / `dismiss()`), `ConfirmDialog`, `toast.info/success/error()` + `ToastHost` (mounted in the root layout) |
+| Layout | `Screen` (safe area, padding 20, scroll, pull-to-refresh, footer), `Header`, `SectionHeader` (`/01` index), `TabBar` (presentational; wired to routes in Phase 2) |
+| States | `Skeleton`, `SkeletonCard`, `EmptyState`, `ErrorState`, `OfflineBanner` + `useIsOffline()` (wired globally in T2.4.4) |
+| Brand | `Logo` (white plate in dark mode until B08), `SebiLine`, `Ticker`, `Arch` |
+
+Icons: Ionicons via `Icon`, outline style. `onAccent` (`#FFFFFF`) is the only colour for text on saturated fills.

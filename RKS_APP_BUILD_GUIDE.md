@@ -803,16 +803,16 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T1.1.6 (2026-12-09) Dark palette approved by client
 
 **1.2 Components**
-- [ ] T1.2.1 Text (variants incl. gold italic phrase, mono label), Heading with phrase support
-- [ ] T1.2.2 Button (primary navy / secondary / ghost / destructive; loading; icon `↗`), IconButton (round)
-- [ ] T1.2.3 Card, Pill / Chip, Badge / Status tag, Divider
-- [ ] T1.2.4 TextInput, PasswordInput, OTPInput, Select / segmented control, Switch, Checkbox
-- [ ] T1.2.5 Bottom sheet, Confirm dialog, Toast
-- [ ] T1.2.6 Screen container (safe area), Header with back, Tab bar
-- [ ] T1.2.7 Skeleton, Empty state, Error state, Offline banner
-- [ ] T1.2.8 Brand pieces: Arch, Credentials ticker, SEBI line, logo component (light/dark)
+- [x] T1.2.1 (2026-12-09) Text (variants incl. gold italic phrase, mono label), Heading with phrase support
+- [x] T1.2.2 (2026-12-09) Button (primary navy / secondary / ghost / destructive; loading; icon `↗`), IconButton (round)
+- [x] T1.2.3 (2026-12-09) Card, Pill / Chip, Badge / Status tag, Divider
+- [x] T1.2.4 (2026-12-09) TextInput, PasswordInput, OTPInput, Select / segmented control, Switch, Checkbox
+- [x] T1.2.5 (2026-12-09) Bottom sheet, Confirm dialog, Toast
+- [x] T1.2.6 (2026-12-09) Screen container (safe area), Header with back, Tab bar
+- [x] T1.2.7 (2026-12-09) Skeleton, Empty state, Error state, Offline banner
+- [x] T1.2.8 (2026-12-09) Brand pieces: Arch, Credentials ticker, SEBI line, logo component (light/dark)
 - [ ] T1.2.9 Dark-mode logo ⛔ BLOCKED (B08)
-- [ ] T1.2.10 Component gallery screen (dev only) to review every component in both themes
+- [x] T1.2.10 (2026-12-09) Component gallery screen (dev only, `/dev/gallery`) to review every component in both themes
 - [ ] T1.2.11 App icon (adaptive) + splash from `RKS Logo 1024.png`
 - [ ] T1.2.12 Client approval of the component gallery ⛔ BLOCKED (B09)
 
