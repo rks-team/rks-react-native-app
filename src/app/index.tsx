@@ -1,19 +1,20 @@
 import * as Application from 'expo-application';
 import { Image } from 'expo-image';
-import { Platform, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { env, getConfigProblems } from '@/config/env';
+import type { ThemePreference } from '@/store/themeStore';
+import { useTheme } from '@/theme';
+
+const PREFERENCES: ThemePreference[] = ['system', 'light', 'dark'];
 
 /**
  * Phase 0b placeholder: confirms the development build runs and shows the active configuration.
  * Replaced by the real Landing/Dashboard in Phase 3.
  */
 export default function SetupCheckScreen() {
-  const dark = useColorScheme() === 'dark';
-  const colors = dark
-    ? { bg: '#070E12', ink: '#F8F8F7', muted: '#93A1A9', card: '#0F1B22', border: '#1F2E37' }
-    : { bg: '#F8F8F7', ink: '#0A161E', muted: '#5C6870', card: '#FFFFFF', border: '#DCE2E5' };
+  const { colors, typography, fontFamily, radius, preference, setPreference } = useTheme();
   const problems = getConfigProblems();
 
   const rows: [string, string][] = [
@@ -30,17 +31,44 @@ export default function SetupCheckScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.bg }]}>
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Image source={require('@/assets/images/rks-logo.png')} style={styles.logo} contentFit="contain" />
-        <Text style={[styles.label, { color: colors.muted }]}>SETUP CHECK · PHASE 0B</Text>
-        <Text style={[styles.title, { color: colors.ink }]}>RKS app is running.</Text>
+        <Text style={[typography.label, styles.center, { color: colors.muted }]}>SETUP CHECK · PHASE 1</Text>
+        <Text style={[typography.title, styles.center, { color: colors.ink }]}>
+          RKS app is <Text style={{ fontFamily: fontFamily.serifItalic, color: colors.gold }}>running</Text>.
+        </Text>
 
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.segment, { borderColor: colors.border, borderRadius: radius.pill }]}>
+          {PREFERENCES.map((p) => {
+            const active = p === preference;
+            return (
+              <Pressable
+                key={p}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setPreference(p)}
+                style={[
+                  styles.segmentItem,
+                  {
+                    borderRadius: radius.pill,
+                    backgroundColor: active ? colors.buttonPrimaryBg : 'transparent',
+                  },
+                ]}
+              >
+                <Text style={[typography.button, { color: active ? colors.buttonPrimaryText : colors.ink }]}>
+                  {p[0]!.toUpperCase() + p.slice(1)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           {rows.map(([key, value]) => (
             <View key={key} style={styles.row}>
-              <Text style={[styles.key, { color: colors.muted }]}>{key}</Text>
-              <Text style={[styles.value, { color: colors.ink }]} selectable>
+              <Text style={[typography.small, { color: colors.muted }]}>{key}</Text>
+              <Text style={[typography.small, styles.value, { color: colors.ink }]} selectable>
                 {value}
               </Text>
             </View>
@@ -48,9 +76,9 @@ export default function SetupCheckScreen() {
         </View>
 
         {problems.length > 0 && (
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: '#BB1B1B' }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.error }]}>
             {problems.map((p) => (
-              <Text key={p} style={{ color: '#BB1B1B' }}>
+              <Text key={p} style={{ color: colors.error }}>
                 {p}
               </Text>
             ))}
@@ -65,10 +93,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 20, gap: 16 },
   logo: { width: 120, height: 120, alignSelf: 'center', marginTop: 24 },
-  label: { fontSize: 11, letterSpacing: 1.5, textAlign: 'center' },
-  title: { fontSize: 26, fontWeight: '500', textAlign: 'center' },
+  center: { textAlign: 'center' },
+  segment: { flexDirection: 'row', borderWidth: 1, padding: 4, alignSelf: 'center' },
+  segmentItem: { paddingHorizontal: 18, paddingVertical: 8 },
   card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  key: { fontSize: 14 },
-  value: { fontSize: 14, flexShrink: 1, textAlign: 'right' },
+  value: { flexShrink: 1, textAlign: 'right' },
 });

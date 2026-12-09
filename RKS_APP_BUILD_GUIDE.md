@@ -795,11 +795,11 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 ### Phase 1: Design system (≈4 days)
 
 **1.1 Tokens and theme**
-- [ ] T1.1.1 Colour tokens (light final, dark draft) in `src/theme`
-- [ ] T1.1.2 Typography tokens + load Inter Tight, Instrument Serif Italic, Inter, JetBrains Mono
-- [ ] T1.1.3 Spacing, radius, motion tokens
-- [ ] T1.1.4 `ThemeProvider` + `useTheme()`; System/Light/Dark preference persisted; status bar and navigation bar follow the theme
-- [ ] T1.1.5 Contrast check of all text pairs (AA) in both themes
+- [x] T1.1.1 (2026-12-09) Colour tokens (light final, dark draft) in `src/theme`
+- [x] T1.1.2 (2026-12-09) Typography tokens + load Inter Tight, Instrument Serif Italic, Inter, JetBrains Mono
+- [x] T1.1.3 (2026-12-09) Spacing, radius, motion tokens
+- [x] T1.1.4 (2026-12-09) `ThemeProvider` + `useTheme()`; System/Light/Dark preference persisted; status bar and navigation bar follow the theme
+- [x] T1.1.5 (2026-12-09) Contrast check of all text pairs (AA) in both themes (`npm run check:contrast`; added `successText`; light gold decorative only, see `docs/theme.md`)
 - [x] T1.1.6 (2026-12-09) Dark palette approved by client
 
 **1.2 Components**
