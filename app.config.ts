@@ -22,8 +22,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '2.0.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  // Placeholder until T1.2.11 (proper app icon + adaptive icon from the brand logo).
-  icon: './assets/images/rks-logo.png',
+  // Generated from the brand logo by `npm run generate:icons` (T1.2.11).
+  icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: 'com.nxt.rks', // confirm with the App Store Connect record (B06)
     buildNumber: '1',
@@ -33,7 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.nxt.rks',
     versionCode: 21, // old Capacitor app is 1.19 (build 20)
     adaptiveIcon: {
-      foregroundImage: './assets/images/rks-logo.png',
+      foregroundImage: './assets/images/adaptive-icon.png',
+      monochromeImage: './assets/images/adaptive-icon-monochrome.png',
       backgroundColor: '#FFFFFF',
     },
     // We handle the hardware back button ourselves (close drawer/sheet → back → double-press exit).
@@ -54,11 +55,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        image: './assets/images/rks-logo.png',
-        imageWidth: 160,
+        image: './assets/images/splash-icon.png',
+        imageWidth: 200,
         backgroundColor: BRAND_BACKGROUND,
         dark: {
-          image: './assets/images/rks-logo.png',
+          image: './assets/images/splash-icon-dark.png',
           backgroundColor: BRAND_DARK_GROUND,
         },
       },

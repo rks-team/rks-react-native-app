@@ -813,7 +813,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T1.2.8 (2026-12-09) Brand pieces: Arch, Credentials ticker, SEBI line, logo component (light/dark)
 - [ ] T1.2.9 Dark-mode logo ⛔ BLOCKED (B08)
 - [x] T1.2.10 (2026-12-09) Component gallery screen (dev only, `/dev/gallery`) to review every component in both themes
-- [ ] T1.2.11 App icon (adaptive) + splash from `RKS Logo 1024.png`
+- [x] T1.2.11 (2026-12-09) App icon (adaptive + monochrome) + light/dark splash from `RKS Logo 1024.png` (`npm run generate:icons`; redo with the vector logo, B08)
 - [ ] T1.2.12 Client approval of the component gallery ⛔ BLOCKED (B09)
 
 ### Phase 2: Core plumbing (≈4 days)
