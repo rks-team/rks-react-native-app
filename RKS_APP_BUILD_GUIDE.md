@@ -819,30 +819,32 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 ### Phase 2: Core plumbing (≈4 days)
 
 **2.1 API layer**
-- [ ] T2.1.1 axios client: base URL from config, bearer token, 15s timeout, normalised errors
-- [ ] T2.1.2 Forced logout on `ACCOUNT_DEACTIVATED` / `TOKEN_REVOKED`
-- [ ] T2.1.3 Typed endpoint functions + TanStack Query setup (focus/resume refetch, retry policy)
-- [ ] T2.1.4 Multipart upload helper (admin attachments)
+- [x] T2.1.1 (2026-12-09) axios client: base URL from config, bearer token, 15s timeout, normalised errors
+- [x] T2.1.2 (2026-12-09) Forced logout on `ACCOUNT_DEACTIVATED` / `TOKEN_REVOKED`
+- [x] T2.1.3 (2026-12-09) Typed endpoint functions + TanStack Query setup (focus/resume refetch, retry policy)
+- [x] T2.1.4 (2026-12-09) Multipart upload helper (admin attachments)
 
 **2.2 Session**
-- [ ] T2.2.1 SecureStore token storage; session store (zustand)
-- [ ] T2.2.2 Restore session on launch (`/auth/me`) with splash hold
-- [ ] T2.2.3 Refetch user on app resume
+- [x] T2.2.1 (2026-12-09) SecureStore token storage; session store (zustand)
+- [x] T2.2.2 (2026-12-09) Restore session on launch (`/auth/me`) with splash hold
+- [x] T2.2.3 (2026-12-09) Refetch user on app resume
 
 **2.3 Navigation and guards**
-- [ ] T2.3.1 Route groups: auth / user drawer / admin drawer / shared; drawer content by role
-- [ ] T2.3.2 Role routing (admin vs user home), admin guard
-- [ ] T2.3.3 "Auth required → resume action after login" mechanism
-- [ ] T2.3.4 E-sign guard + KYC guard hooks for purchases
-- [ ] T2.3.5 Android back behaviour (close sheet → back → double-press exit)
-- [ ] T2.3.6 Deep-link scheme + route mapping (for push and popup links)
+- [x] T2.3.1 (2026-12-09) Route groups: auth / user drawer / admin drawer / shared; drawer content by role
+- [x] T2.3.2 (2026-12-09) Role routing (admin vs user home), admin guard
+- [x] T2.3.3 (2026-12-09) "Auth required → resume action after login" mechanism
+- [x] T2.3.4 (2026-12-09) E-sign guard + KYC guard hooks for purchases
+- [x] T2.3.5 (2026-12-09) Android back behaviour (close sheet → back → double-press exit)
+- [x] T2.3.6 (2026-12-09) Deep-link scheme + route mapping (for push and popup links)
 
 **2.4 Realtime and app services**
-- [ ] T2.4.1 Single Socket.IO service (foreground only, reconnect)
-- [ ] T2.4.2 Quiz visibility store (`/quiz/settings` + `quiz_settings_updated`, fail closed)
-- [ ] T2.4.3 Video quiz visibility store (`/video-quiz/visibility` + socket)
-- [ ] T2.4.4 Network status + offline banner
-- [ ] T2.4.5 IST date helpers; currency formatter (₹)
+
+> Phase 2 note (2026-12-09): every drawer and stack route exists with a placeholder body (`src/components/navigation/PlaceholderScreen.tsx`); Phase 3/4 replace the bodies. Drawer comes from `expo-router/drawer` (Expo Router 58 bundles React Navigation; do not install `@react-navigation/*` separately).
+- [x] T2.4.1 (2026-12-09) Single Socket.IO service (foreground only, reconnect)
+- [x] T2.4.2 (2026-12-09) Quiz visibility store (`/quiz/settings` + `quiz_settings_updated`, fail closed)
+- [x] T2.4.3 (2026-12-09) Video quiz visibility store (`/video-quiz/visibility` + socket)
+- [x] T2.4.4 (2026-12-09) Network status + offline banner
+- [x] T2.4.5 (2026-12-09) IST date helpers; currency formatter (₹)
 
 ### Phase 3: User features (≈15 days)
 

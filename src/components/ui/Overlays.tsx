@@ -4,8 +4,16 @@ import {
   BottomSheetModal,
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
-import { forwardRef, type ReactNode, useCallback, useEffect } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import {
+  forwardRef,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import { BackHandler, Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
@@ -27,6 +35,7 @@ type SheetProps = {
 /**
  * Brand bottom sheet (replaces web dialogs). Content-sized.
  * Open with `ref.current?.present()`, close with `ref.current?.dismiss()`.
+ * Android back closes the sheet first (T2.3.5).
  */
 export const Sheet = forwardRef<BottomSheetModal, SheetProps>(function Sheet(
   { title, children, onDismiss },
@@ -34,6 +43,19 @@ export const Sheet = forwardRef<BottomSheetModal, SheetProps>(function Sheet(
 ) {
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const innerRef = useRef<BottomSheetModal>(null);
+  useImperativeHandle(ref, () => innerRef.current as BottomSheetModal);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      innerRef.current?.dismiss();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
+
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -48,8 +70,12 @@ export const Sheet = forwardRef<BottomSheetModal, SheetProps>(function Sheet(
   );
   return (
     <BottomSheetModal
-      ref={ref}
-      onDismiss={onDismiss}
+      ref={innerRef}
+      onChange={(index) => setOpen(index >= 0)}
+      onDismiss={() => {
+        setOpen(false);
+        onDismiss?.();
+      }}
       backdropComponent={renderBackdrop}
       backgroundStyle={{ backgroundColor: colors.surface, borderRadius: radius.sheet }}
       handleIndicatorStyle={{ backgroundColor: colors.border, width: 40 }}

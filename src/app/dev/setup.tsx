@@ -1,6 +1,6 @@
 import * as Application from 'expo-application';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,7 +78,12 @@ export default function SetupCheckScreen() {
         </View>
 
         {__DEV__ ? (
-          <Button title="Component Gallery" arrow fullWidth onPress={() => router.push('/dev/gallery')} />
+          <Button
+            title="Component Gallery"
+            arrow
+            fullWidth
+            onPress={() => router.push('/dev/gallery' as Href)}
+          />
         ) : null}
 
         {problems.length > 0 && (
