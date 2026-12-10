@@ -1,14 +1,18 @@
 import { api } from './client';
 import type {
   AuthResponse,
+  ChatMessage,
   DailyCall,
   DashboardData,
   LandingData,
   LaunchPopup,
   Me,
+  Membership,
   MessageResponse,
+  Plan,
   Quote,
   QuizSettings,
+  VideoQuizActive,
   VideoQuizVisibility,
 } from './types';
 
@@ -60,12 +64,25 @@ export const paymentApi = {
   ) => api.post<{ success: boolean; quote: Quote }>('/payment/quote', body).then((r) => r.quote),
 };
 
+export const plansApi = {
+  all: () => api.get<Plan[]>('/plans/getAllPlans'),
+  /** Latest membership per plan (signed in). */
+  memberships: () => api.get<Membership[]>('/memberships'),
+};
+
+export const chatApi = {
+  /** One page, oldest → newest. `beforeId` = the oldest loaded message. 403 = not an active member. */
+  list: (planName: string, params: { limit?: number; beforeId?: string; search?: string }) =>
+    api.get<ChatMessage[]>(`/chat/get/${encodeURIComponent(planName)}`, { params }),
+};
+
 export const quizApi = {
   settings: () => api.get<QuizSettings>('/quiz/settings'),
 };
 
 export const videoQuizApi = {
   visibility: () => api.get<VideoQuizVisibility>('/video-quiz/visibility'),
+  active: () => api.get<VideoQuizActive>('/video-quiz/active'),
 };
 
 /** Query keys in one place so invalidation stays consistent. */
@@ -78,6 +95,11 @@ export const queryKeys = {
   callsSearch: (q: string) => ['calls', 'search', q] as const,
   call: (id: string) => ['calls', 'detail', id] as const,
   quote: (key: string) => ['quote', key] as const,
+  plans: ['plans'] as const,
+  memberships: ['memberships'] as const,
+  chat: (plan: string) => ['chat', plan] as const,
+  chatSearch: (plan: string, q: string) => ['chat', plan, 'search', q] as const,
+  videoQuizActive: ['video-quiz', 'active'] as const,
   quizSettings: ['quiz', 'settings'] as const,
   videoQuizVisibility: ['video-quiz', 'visibility'] as const,
 };

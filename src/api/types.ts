@@ -146,3 +146,61 @@ export interface Quote {
   total: number;
   coupon: null | { code: string; type: 'plan' | 'winner'; discountPercentage?: number };
 }
+
+/** Plan prices are rupees before GST; null = duration not offered. */
+export type Pricing = Record<Duration, number | null>;
+
+/** GET /plans/getAllPlans. `coupons` holds secret codes: never display them. */
+export interface Plan {
+  _id: string;
+  name: string;
+  description: string;
+  pricing: Pricing;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /memberships: the latest membership per plan, newest first, status already effective. */
+export interface Membership {
+  _id: string;
+  planName: string;
+  duration: Duration;
+  startDate: string;
+  expiryDate: string;
+  status: 'active' | 'expired' | 'cancelled';
+  /** Paise. */
+  amountPaid: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /chat/get/:planName (pages are oldest → newest). */
+export interface ChatMessage {
+  _id: string;
+  planName: string;
+  content: string;
+  author: { _id: string; name: string };
+  replyTo: (Omit<ChatMessage, 'replyTo'> & { replyTo: string | null }) | null;
+  isEdited: boolean;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The quiz-winner coupon, from GET /video-quiz/active (only the fields checkout needs). */
+export interface VideoQuizWinner {
+  isWinner: true;
+  couponCode: string;
+  discountPercentage: number;
+  applicableFor: 'calls' | 'membership' | 'both';
+  maxDiscountRupees: number | null;
+  expiresAt: string;
+  isRedeemed: boolean;
+}
+
+export interface VideoQuizActive {
+  success: boolean;
+  active: boolean;
+  isEnded?: boolean;
+  quiz?: { _id: string; winner?: VideoQuizWinner | { isWinner: false } | null };
+}

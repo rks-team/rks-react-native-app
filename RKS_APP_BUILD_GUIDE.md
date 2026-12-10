@@ -872,12 +872,12 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [ ] T3.3.6 Screenshot protection, if decided ⛔ BLOCKED (B17)
 
 **3.4 Memberships and checkout**
-- [ ] T3.4.1 Plans list
-- [ ] T3.4.2 Subscribe form (duration, billing, business/GST)
-- [ ] T3.4.3 Coupons: plan coupons + quiz-winner coupon (`/video-quiz/validate-coupon`)
-- [ ] T3.4.4 Price breakdown from `POST /payment/quote` (re-quote on duration/coupon change)
-- [ ] T3.4.5 My Memberships (active/expired, renew)
-- [ ] T3.4.6 Membership Chat (read-only, search, reply quotes, load older)
+- [x] T3.4.1 Plans list. "From ₹…/month", durations with list prices, Active badge with Open Chat / Renew; Subscribe runs the purchase gate and resumes after sign-in or verification.
+- [x] T3.4.2 Subscribe form (duration, billing, business/GST). `/subscribe/[planName]`: duration pills, Individual/Business, prefilled from profile, state picker, GSTIN/PIN/mobile checks. Pay waits for T3.5.
+- [~] T3.4.3 Coupons: plan coupons + quiz-winner coupon. Codes are checked through `/payment/quote` (the server decides plan vs winner coupon), and a "Use your quiz reward" chip appears from `/video-quiz/active`. Invalid code tested; a valid plan coupon and a winner coupon not yet tested (no test data).
+- [x] T3.4.4 Price breakdown from `POST /payment/quote` (re-quote on duration/coupon change)
+- [~] T3.4.5 My Memberships (active/expired, renew). Built; only the empty state seen (the test account has no membership).
+- [~] T3.4.6 Membership Chat (read-only, search, reply quotes, load older). Built; only the "Members only" (403) state seen. Refreshes on focus and every 60 s.
 
 **3.5 Payments**
 - [ ] T3.5.1 Razorpay native module + Expo config plugin; test on Android
