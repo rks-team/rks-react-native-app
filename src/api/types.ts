@@ -63,3 +63,44 @@ export interface VideoQuizVisibility {
   isWinner: boolean;
   visible: boolean;
 }
+
+/** GET /landing (api-contract §3) */
+export interface LandingCall {
+  _id: string;
+  title: string;
+  /** Rupees before GST, as a string. */
+  unlockPrice: string;
+  createdAt: string;
+}
+
+export interface AppVersionInfo {
+  latestVersion: string;
+  latestVersionCode: number;
+  minRequiredVersion: number;
+  updateUrl: string;
+  webUrl: string;
+  releaseNotes: string;
+}
+
+export interface LandingData {
+  calls: LandingCall[];
+  appVersion: AppVersionInfo;
+}
+
+/** GET /dashboard (api-contract §3) */
+export interface DashboardData {
+  user: { name?: string; isVerified?: boolean };
+  memberships: { planName: string; expiryDate: string; isActive: boolean }[];
+  stats: { callsToday: number };
+  recentUpdates: { _id: string; title: string; createdAt: string; type: 'CALL' | 'MESSAGE' }[];
+}
+
+/** GET /popup → data (api-contract §12) */
+export interface LaunchPopup {
+  isEnabled: boolean;
+  imageUrl: string;
+  targetUrl: string;
+  buttonText: string;
+  title: string;
+  expiresAt: string | null;
+}

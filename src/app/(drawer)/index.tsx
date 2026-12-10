@@ -1,10 +1,10 @@
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
 import { NotForAdmin } from '@/components/navigation/Guards';
+import { Dashboard } from '@/features/home/Dashboard';
+import { Landing } from '@/features/home/Landing';
+import { useIsSignedIn } from '@/store/sessionStore';
 
-export default function Screen() {
-  return (
-    <NotForAdmin>
-      <PlaceholderScreen title="Home" task="T3.2 (Landing for guests, Dashboard for users)" />
-    </NotForAdmin>
-  );
+/** Home: Landing for guests, Dashboard for users; admins are sent to /admin (flows §1, §5). */
+export default function HomeScreen() {
+  const signedIn = useIsSignedIn();
+  return <NotForAdmin>{signedIn ? <Dashboard /> : <Landing />}</NotForAdmin>;
 }

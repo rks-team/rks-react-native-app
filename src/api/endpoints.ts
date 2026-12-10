@@ -1,5 +1,14 @@
 import { api } from './client';
-import type { AuthResponse, Me, MessageResponse, QuizSettings, VideoQuizVisibility } from './types';
+import type {
+  AuthResponse,
+  DashboardData,
+  LandingData,
+  LaunchPopup,
+  Me,
+  MessageResponse,
+  QuizSettings,
+  VideoQuizVisibility,
+} from './types';
 
 /**
  * Typed endpoint functions (docs/api-contract.md). Feature-specific endpoints are added with
@@ -29,6 +38,12 @@ export const authApi = {
     api.post<AuthResponse & MessageResponse>('/auth/delete-account/cancel', body),
 };
 
+export const homeApi = {
+  landing: () => api.get<LandingData>('/landing'),
+  dashboard: () => api.get<DashboardData>('/dashboard'),
+  popup: () => api.get<{ success: boolean; data: LaunchPopup }>('/popup').then((r) => r.data),
+};
+
 export const quizApi = {
   settings: () => api.get<QuizSettings>('/quiz/settings'),
 };
@@ -40,6 +55,9 @@ export const videoQuizApi = {
 /** Query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
+  landing: ['landing'] as const,
+  dashboard: ['dashboard'] as const,
+  popup: ['popup'] as const,
   quizSettings: ['quiz', 'settings'] as const,
   videoQuizVisibility: ['video-quiz', 'visibility'] as const,
 };

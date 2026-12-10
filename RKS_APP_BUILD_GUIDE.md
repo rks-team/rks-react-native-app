@@ -858,10 +858,10 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.1.7 (2026-12-10) Logout (clear session, cache, socket, push token via `/auth/fcm-token/remove`)
 
 **3.2 Landing and Dashboard**
-- [ ] T3.2.1 Landing (brand hero, arch portrait, credentials ticker, vision, market setup, plan groups, social links) ⛔ portrait BLOCKED (B08)
-- [ ] T3.2.2 Update banner (Android only for now)
-- [ ] T3.2.3 App Launch Popup (once per session)
-- [ ] T3.2.4 User Dashboard
+- [x] T3.2.1 (2026-12-10) Landing (brand hero, arch portrait, credentials ticker, vision, market setup, plan groups, social links). Portrait is `assets/images/rks-portrait.png` from the RKS website for now; swap for the brandbook portrait when B08 arrives. Plan prices and the old "80% success ratio" / "100%" copy are left out (brand voice; live prices are on Plans)
+- [~] T3.2.2 Update banner (Android only for now) (built 2026-12-10, `features/home/UpdateBanner.tsx`; correctly hidden today because the backend's `LATEST_APP_VERSION_CODE` (19) is below this build (21); not yet seen showing)
+- [~] T3.2.3 App Launch Popup, shown on every app open and resume per client decision F7 (built 2026-12-10, `features/home/LaunchPopup.tsx`; not yet seen showing because the popup is disabled in the test DB)
+- [x] T3.2.4 (2026-12-10) User Dashboard (tested with the local backend; memberships open `/plan-chat/[planName]`, a placeholder until T3.4.6)
 
 **3.3 Daily Calls**
 - [ ] T3.3.1 Calls list (search, refresh, locked/unlocked cards, CALL vs MESSAGE)

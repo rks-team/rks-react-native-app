@@ -10,6 +10,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { queryClient, wireQueryClientToApp } from '@/api/queryClient';
 import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
+import { LaunchPopupHost } from '@/features/home/LaunchPopup';
 import { logger } from '@/lib/logger';
 import { useRefreshUserOnResume } from '@/services/appLifecycle';
 import { registerPushTokenSignOut } from '@/services/pushToken';
@@ -75,10 +76,13 @@ function RootStack() {
   useRefreshUserOnResume();
   useForcedSignOutNotice();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Screen name="(drawer)" />
-      <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(drawer)" />
+        <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
+      </Stack>
+      <LaunchPopupHost />
+    </>
   );
 }
 
