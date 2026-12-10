@@ -198,11 +198,66 @@ export interface VideoQuizWinner {
   isRedeemed: boolean;
 }
 
+export interface VideoQuizPrize {
+  enabled: true;
+  discountPercentage: number;
+  applicableFor: 'calls' | 'membership' | 'both';
+  maxDiscountRupees: number | null;
+  validityDays: number;
+}
+
+/** A question while playing (no answers) or in review (with answers). */
+export interface VideoQuizQuestion {
+  questionIndex: number;
+  _id?: string;
+  questionText: string;
+  options: string[];
+  timerSeconds?: number;
+  correctOptionIndex?: number;
+  explanation?: string;
+}
+
+export interface VideoQuizAttempt {
+  _id: string;
+  quizId: string;
+  answers: {
+    questionIndex: number;
+    questionText: string;
+    selectedOption: number | null;
+    correctOption: number;
+    isCorrect: boolean;
+    timeTakenSeconds: number;
+  }[];
+  totalScore: number;
+  totalQuestions: number;
+  totalTimeTaken: number;
+  status: string;
+  completedAt: string;
+}
+
+export interface VideoQuiz {
+  _id: string;
+  title: string;
+  description: string;
+  videoUrl: string;
+  thumbnailUrl?: string;
+  totalQuestions: number;
+  prize: VideoQuizPrize | null;
+  questions: VideoQuizQuestion[];
+  winner?: VideoQuizWinner | { isWinner: false; name?: string } | null;
+  leaderboard?: { rank: number; displayName: string; score: number }[];
+}
+
+/** GET /video-quiz/active (api-contract §10). */
 export interface VideoQuizActive {
   success: boolean;
   active: boolean;
+  hidden?: boolean;
+  message?: string;
   isEnded?: boolean;
-  quiz?: { _id: string; winner?: VideoQuizWinner | { isWinner: false } | null };
+  alreadyAttempted?: boolean;
+  quiz?: VideoQuiz;
+  attempt?: VideoQuizAttempt | null;
 }
 
 /** POST /payment/create-order (amount in paise; the server prices the order). */
@@ -234,4 +289,37 @@ export interface VerifyPaymentBody {
   pinCode?: string;
   panNumber?: string;
   dob?: string;
+}
+
+/** Live quiz (api-contract §9). */
+export interface LiveQuestion {
+  id: string;
+  questionText: string;
+  options: string[];
+  durationSeconds: number;
+}
+
+export interface LiveQuizActive {
+  success: boolean;
+  active: boolean;
+  question: LiveQuestion | null;
+  serverStartTime?: string;
+  serverEndTime?: string;
+  remainingSeconds?: number;
+  userHasAnswered?: boolean;
+  userAnswer?: { selectedOptionIndex: number; isCorrect: boolean; timeTakenSeconds: number } | null;
+}
+
+export interface LiveQuizHistoryItem {
+  id: string;
+  questionText: string;
+  options: string[];
+  correctOptionIndex: number;
+  createdAt: string;
+  userAnswer: null | {
+    selectedOptionIndex: number;
+    isCorrect: boolean;
+    timeTakenSeconds: number;
+    submittedAt: string;
+  };
 }

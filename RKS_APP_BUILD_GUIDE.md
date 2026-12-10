@@ -894,18 +894,18 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [ ] T3.6.4 Production go-ahead (B02 fix must be committed + deployed)
 
 **3.7 Quizzes**
-- [ ] T3.7.1 Live Quiz: active question, countdown, answer via socket + REST fallback, errors
-- [ ] T3.7.2 Live Quiz history
-- [ ] T3.7.3 Weekly Video Quiz: stages, video player, per-question timer, submit, scorecard
-- [ ] T3.7.4 Winner coupon display + use at checkout
+- [x] T3.7.1 Live Quiz: active question, countdown, answer via socket + REST fallback, errors
+- [x] T3.7.2 Live Quiz history
+- [x] T3.7.3 Weekly Video Quiz: stages, video player, per-question timer, submit, scorecard
+- [x] T3.7.4 Winner coupon display + use at checkout
 
 **3.8 Profile and account**
-- [ ] T3.8.1 Profile screen + menu
-- [ ] T3.8.2 Change email / phone / password
-- [ ] T3.8.3 Appearance (theme toggle)
-- [ ] T3.8.4 Delete account (email accounts)
+- [x] T3.8.1 Profile screen + menu
+- [x] T3.8.2 Change email / phone / password
+- [x] T3.8.3 Appearance (theme toggle)
+- [x] T3.8.4 Delete account (email accounts)
 - [ ] T3.8.5 Delete account for Google accounts ⛔ BLOCKED (B11)
-- [ ] T3.8.6 Contact / Support + social links
+- [x] T3.8.6 Contact / Support + social links
 - [ ] T3.8.7 Annexure A/B/C, Audit Report ⛔ content confirmation BLOCKED (B10)
 
 ### Phase 4: Admin features (≈8 days)

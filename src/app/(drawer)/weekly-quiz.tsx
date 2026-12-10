@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
+import { WeeklyQuiz } from '@/features/quiz/WeeklyQuiz';
 
-export default function Screen() {
-  return <PlaceholderScreen title="Weekly Quiz" task="Phase 3 (quizzes)" />;
+export default function WeeklyQuizScreen() {
+  return <WeeklyQuiz />;
 }

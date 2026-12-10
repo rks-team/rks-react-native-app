@@ -8,6 +8,8 @@ import type {
   LaunchPopup,
   Me,
   Membership,
+  LiveQuizActive,
+  LiveQuizHistoryItem,
   MessageResponse,
   Plan,
   Quote,
@@ -15,6 +17,7 @@ import type {
   RazorpayOrder,
   VerifyPaymentBody,
   VideoQuizActive,
+  VideoQuizAttempt,
   VideoQuizVisibility,
 } from './types';
 
@@ -22,6 +25,21 @@ import type {
  * Typed endpoint functions (docs/api-contract.md). Feature-specific endpoints are added with
  * their feature in Phase 3/4; the ones the core plumbing needs live here.
  */
+export const accountApi = {
+  changeEmail: (body: { newEmail: string; password: string }) =>
+    api.post<{ message: string; email: string }>('/auth/change-email', body),
+  changePhone: (body: { newPhone: string; password?: string; otp?: string }) =>
+    api.post<{ message: string; mobile: string }>('/auth/change-phone', body),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    api.post<MessageResponse>('/auth/change-password', body),
+  actionOtp: () => api.post<MessageResponse>('/auth/action-otp'),
+  deleteAccount: (body: { password: string }) =>
+    api.post<{ message: string; accountStatus: string; deletionScheduledFor: string }>(
+      '/auth/delete-account',
+      body,
+    ),
+};
+
 export const authApi = {
   login: (body: { email: string; password: string }) => api.post<AuthResponse>('/auth/login', body),
   signup: (body: { name: string; email: string; password: string; mobileNumber: string }) =>
@@ -91,11 +109,23 @@ export const chatApi = {
 
 export const quizApi = {
   settings: () => api.get<QuizSettings>('/quiz/settings'),
+  active: () => api.get<LiveQuizActive>('/quiz/active'),
+  submit: (body: { questionId: string; selectedOptionIndex: number }) =>
+    api.post<{ success: boolean; answer: { selectedOptionIndex: number; timeTakenSeconds: number } }>(
+      '/quiz/submit',
+      body,
+    ),
+  history: () =>
+    api.get<{ success: boolean; history: LiveQuizHistoryItem[] }>('/quiz/history').then((r) => r.history),
 };
 
 export const videoQuizApi = {
   visibility: () => api.get<VideoQuizVisibility>('/video-quiz/visibility'),
   active: () => api.get<VideoQuizActive>('/video-quiz/active'),
+  submit: (body: {
+    quizId: string;
+    answers: { questionIndex: number; selectedOption: number | null; timeTakenSeconds: number }[];
+  }) => api.post<{ success: boolean; attempt: VideoQuizAttempt }>('/video-quiz/submit', body),
 };
 
 /** Query keys in one place so invalidation stays consistent. */
@@ -113,6 +143,8 @@ export const queryKeys = {
   chat: (plan: string) => ['chat', plan] as const,
   chatSearch: (plan: string, q: string) => ['chat', plan, 'search', q] as const,
   videoQuizActive: ['video-quiz', 'active'] as const,
+  liveQuizActive: ['quiz', 'active'] as const,
+  liveQuizHistory: ['quiz', 'history'] as const,
   quizSettings: ['quiz', 'settings'] as const,
   videoQuizVisibility: ['video-quiz', 'visibility'] as const,
 };

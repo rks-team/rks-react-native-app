@@ -1,21 +1,158 @@
-import { Button, Card, EmptyState, Screen } from '@/components/ui';
-import { useSignOut } from '@/features/auth/useSignOut';
-import { useIsSignedIn } from '@/store/sessionStore';
+import * as Application from 'expo-application';
+import { type Href, router } from 'expo-router';
+import { Linking, View } from 'react-native';
 
-/** Placeholder until T3.8.1; Sign Out (T3.1.7) already works here. */
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Heading,
+  Label,
+  Screen,
+  SebiLine,
+  SegmentedControl,
+  Text,
+} from '@/components/ui';
+import { useSignOut } from '@/features/auth/useSignOut';
+import { MenuGroup, MenuRow } from '@/features/profile/MenuRow';
+import { VERIFICATION_ROUTE, verificationStatus } from '@/features/purchase/usePurchaseGate';
+import { useIsSignedIn, useUser } from '@/store/sessionStore';
+import { type ThemePreference, useThemeStore } from '@/store/themeStore';
+import { useTheme } from '@/theme';
+
+/** T3.8.1 Profile (flows §11). */
 export default function ProfileScreen() {
+  const { spacing } = useTheme();
   const signedIn = useIsSignedIn();
+  const user = useUser();
   const signOut = useSignOut();
+  const preference = useThemeStore((s) => s.preference);
+  const setPreference = useThemeStore((s) => s.setPreference);
+
+  const isAdmin = user?.role === 'admin';
+  const isGoogle = user?.provider === 'google';
+  const verified = verificationStatus(user).verified;
+  const go = (href: string) => () => router.push(href as Href);
+
   return (
-    <Screen edges={['bottom']}>
-      <Card padded={false}>
-        <EmptyState
-          icon="construct-outline"
-          title="Profile"
-          message="This screen is built in Phase 3 (profile and account)."
-        />
-      </Card>
-      {signedIn ? <Button title="Sign Out" variant="destructive" fullWidth onPress={signOut.ask} /> : null}
+    <Screen edges={['bottom']} contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxxl }}>
+      {signedIn && user ? (
+        <View style={{ gap: spacing.xxs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Heading variant="title" style={{ flexShrink: 1 }}>
+              {user.name}
+            </Heading>
+            {isAdmin ? <Badge label="Admin" tone="info" /> : null}
+          </View>
+          <Text color="muted">{user.email}</Text>
+          {user.mobileNumber ? (
+            <Text color="muted">+91 {user.mobileNumber.replace(/\D/g, '').slice(-10)}</Text>
+          ) : null}
+        </View>
+      ) : (
+        <Card padded={false}>
+          <EmptyState
+            icon="person-circle-outline"
+            title="You're browsing as a guest"
+            message="Sign in to see your memberships and account."
+            actionLabel="Sign In"
+            onAction={go('/sign-in')}
+          />
+        </Card>
+      )}
+
+      {signedIn && !isAdmin ? (
+        <MenuGroup>
+          <MenuRow
+            icon={verified ? 'shield-checkmark' : 'shield-outline'}
+            label={verified ? 'Verified investor' : 'Complete verification'}
+            detail={
+              verified
+                ? 'PAN, date of birth and agreement are done'
+                : 'Needed once before your first purchase'
+            }
+            onPress={verified ? undefined : go(VERIFICATION_ROUTE as string)}
+            trailing={verified ? <Badge label="Verified" tone="success" /> : undefined}
+          />
+        </MenuGroup>
+      ) : null}
+
+      {signedIn ? (
+        <View style={{ gap: spacing.xs }}>
+          <Label>Account</Label>
+          <MenuGroup>
+            {!isAdmin ? (
+              <MenuRow icon="layers-outline" label="My Memberships" onPress={go('/memberships')} />
+            ) : null}
+            {!isGoogle ? (
+              <MenuRow icon="mail-outline" label="Change Email" onPress={go('/account/change-email')} />
+            ) : null}
+            <MenuRow icon="call-outline" label="Change Phone" onPress={go('/account/change-phone')} />
+            {!isGoogle ? (
+              <MenuRow icon="key-outline" label="Change Password" onPress={go('/account/change-password')} />
+            ) : null}
+          </MenuGroup>
+        </View>
+      ) : null}
+
+      <View style={{ gap: spacing.xs }}>
+        <Label>Settings</Label>
+        <Card style={{ gap: spacing.sm }}>
+          <Text>Appearance</Text>
+          <SegmentedControl<ThemePreference>
+            fullWidth
+            value={preference}
+            onChange={setPreference}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </Card>
+        <MenuGroup>
+          <MenuRow
+            icon="notifications-outline"
+            label="Notifications"
+            detail="Manage in your phone's settings"
+            onPress={() => void Linking.openSettings()}
+          />
+        </MenuGroup>
+      </View>
+
+      <View style={{ gap: spacing.xs }}>
+        <Label>Support</Label>
+        <MenuGroup>
+          <MenuRow icon="help-buoy-outline" label="Contact & Support" onPress={go('/support')} />
+          <MenuRow icon="document-text-outline" label="Annexure A" onPress={go('/legal/annexure-a')} />
+          <MenuRow icon="document-text-outline" label="Annexure B" onPress={go('/legal/annexure-b')} />
+          <MenuRow icon="document-text-outline" label="Annexure C" onPress={go('/legal/annexure-c')} />
+          <MenuRow icon="clipboard-outline" label="Audit Report" onPress={go('/legal/audit-report')} />
+        </MenuGroup>
+      </View>
+
+      {signedIn ? (
+        <View style={{ gap: spacing.sm }}>
+          <Button
+            title="Sign Out"
+            variant="secondary"
+            icon="log-out-outline"
+            fullWidth
+            onPress={signOut.ask}
+          />
+          {!isAdmin ? (
+            <Button title="Delete Account" variant="ghost" fullWidth onPress={go('/account/delete')} />
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={{ gap: spacing.xs, alignItems: 'center' }}>
+        <Text variant="small" color="muted">
+          Version {Application.nativeApplicationVersion ?? '—'} ({Application.nativeBuildVersion ?? '—'})
+        </Text>
+        <SebiLine />
+      </View>
       {signOut.dialog}
     </Screen>
   );

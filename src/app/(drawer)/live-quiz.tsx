@@ -1,5 +1,16 @@
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function Screen() {
-  return <PlaceholderScreen title="Live Quiz" task="Phase 3 (quizzes)" />;
+import { LiveQuiz } from '@/features/quiz/LiveQuiz';
+import { useTheme } from '@/theme';
+
+export default function LiveQuizScreen() {
+  const { colors, spacing } = useTheme();
+  return (
+    <SafeAreaView
+      edges={['bottom']}
+      style={{ flex: 1, backgroundColor: colors.background, paddingTop: spacing.sm }}
+    >
+      <LiveQuiz />
+    </SafeAreaView>
+  );
 }
