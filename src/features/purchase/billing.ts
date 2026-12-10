@@ -64,6 +64,12 @@ const PIN_RE = /^[1-9]\d{5}$/;
 /** 2-digit state code, PAN, entity number, 'Z', check character. */
 export const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
+/** Profile state as saved by the old app (any case, extra spaces) → our list entry, or ''. */
+function matchState(raw: string | undefined): string {
+  const key = (raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return INDIAN_STATES.find((s) => s.toLowerCase() === key) ?? '';
+}
+
 export function billingFromProfile(user: Me | null): Billing {
   const [first = '', ...rest] = (user?.name ?? '').trim().split(/\s+/);
   const mobile = (user?.mobileNumber ?? '').replace(/\D/g, '').slice(-10);
@@ -76,7 +82,7 @@ export function billingFromProfile(user: Me | null): Billing {
     email: user?.email ?? '',
     mobile,
     address: user?.address ?? '',
-    state: INDIAN_STATES.includes(user?.state ?? '') ? (user?.state ?? '') : '',
+    state: matchState(user?.state),
     pinCode: user?.pinCode ?? '',
   };
 }

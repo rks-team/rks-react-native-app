@@ -868,7 +868,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.3.2 Call details + thread context. Reply quotes jump to the parent in the feed (loads older pages, up to 10, then falls back to Call Details); 404 → "Not available".
 - [~] T3.3.3 Attachments. Images open in the in-app viewer; PDF/DOC open in the phone's own viewer for now (an in-app PDF viewer needs a native module, so it comes with the T3.6 WebView rebuild). Not yet seen with real attachments (no test call has any).
 - [x] T3.3.4 KYC sheet (`/auth/update-kyc`). Investor verification screen `/verification`: Step 1 PAN + DOB (DD/MM/YYYY mask; no date picker installed); Step 2 e-sign shown, disabled until T3.6.
-- [~] T3.3.5 Unlock call flow (auth → e-sign → KYC → pay → refresh). Gate, resume and checkout sheet (server quote) built; Pay waits for T3.5 (Razorpay), and the sheet can't be reached until e-sign (T3.6, B03).
+- [x] T3.3.5 Unlock call flow (auth → e-sign → KYC → pay → refresh). Tested end to end with Razorpay test mode on Android: checkout sheet (server quote) → Razorpay → verify → call shows Purchased + rationale. The e-sign step itself is T3.6.
 - [ ] T3.3.6 Screenshot protection, if decided ⛔ BLOCKED (B17)
 
 **3.4 Memberships and checkout**
@@ -876,14 +876,15 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.4.2 Subscribe form (duration, billing, business/GST). `/subscribe/[planName]`: duration pills, Individual/Business, prefilled from profile, state picker, GSTIN/PIN/mobile checks. Pay waits for T3.5.
 - [~] T3.4.3 Coupons: plan coupons + quiz-winner coupon. Codes are checked through `/payment/quote` (the server decides plan vs winner coupon), and a "Use your quiz reward" chip appears from `/video-quiz/active`. Invalid code tested; a valid plan coupon and a winner coupon not yet tested (no test data).
 - [x] T3.4.4 Price breakdown from `POST /payment/quote` (re-quote on duration/coupon change)
-- [~] T3.4.5 My Memberships (active/expired, renew). Built; only the empty state seen (the test account has no membership).
-- [~] T3.4.6 Membership Chat (read-only, search, reply quotes, load older). Built; only the "Members only" (403) state seen. Refreshes on focus and every 60 s.
+- [x] T3.4.5 My Memberships (active/expired, renew). Seen with an active membership after a test payment; the Dashboard shows each plan once (latest expiry) when a renewal stacks a second period.
+- [~] T3.4.6 Membership Chat (read-only, search, reply quotes, load older). Messages, day separator and 403 "Members only" seen; reply jumps, search and loading older pages not yet tested (only one test message).
+- [x] T3.3/T3.4 realtime: calls feed and plan chat update live from socket events (`daily_call_changed`, `chat_message_changed`, backend change in `docs/backend-changes.md`, uncommitted) and catch up on every reconnect (app back in the foreground). Tested 2026-12-10: a new call and a plan message appeared instantly. Pull-to-refresh added but not confirmed on Android's inverted lists.
 
 **3.5 Payments**
-- [ ] T3.5.1 Razorpay native module + Expo config plugin; test on Android
+- [x] T3.5.1 Razorpay native module + Expo config plugin; test on Android. `react-native-razorpay` 3.0.0 (new architecture), ProGuard rules via `expo-build-properties`; dev client rebuilt.
 - [ ] T3.5.2 Razorpay on iOS ⛔ BLOCKED (B06)
-- [ ] T3.5.3 Create order → checkout → verify → success/failure screens
-- [ ] T3.5.4 Pending-verification recovery after app kill
+- [x] T3.5.3 Create order → checkout → verify → success/failure screens. `usePay` + `/payment-result`; tested in test mode: cancel (toast), call unlock, plan subscription (result screen, invoice email, renewal extends the expiry).
+- [~] T3.5.4 Pending-verification recovery after app kill. Built: payment saved on the device from order to verify, re-verified on app start/resume, dropped after 7 days or if never paid. Not yet tested by killing the app between Razorpay success and verify.
 - [ ] T3.5.5 Production go-ahead ⛔ BLOCKED (B14; B01 fix must be committed + deployed)
 
 **3.6 E-Sign**

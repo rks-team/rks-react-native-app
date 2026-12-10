@@ -12,6 +12,8 @@ import type {
   Plan,
   Quote,
   QuizSettings,
+  RazorpayOrder,
+  VerifyPaymentBody,
   VideoQuizActive,
   VideoQuizVisibility,
 } from './types';
@@ -62,6 +64,17 @@ export const paymentApi = {
     body:
       { callId: string; couponCode?: string } | { planName: string; duration: string; couponCode?: string },
   ) => api.post<{ success: boolean; quote: Quote }>('/payment/quote', body).then((r) => r.quote),
+  /** No amount is sent: the server prices the order (B01). */
+  createOrder: (
+    body:
+      { callId: string; couponCode?: string } | { planName: string; duration: string; couponCode?: string },
+  ) => api.post<RazorpayOrder>('/payment/create-order', body),
+  /** Idempotent: a repeated call for the same order returns success again. */
+  verify: (body: VerifyPaymentBody) =>
+    api.post<{ status: 'success'; message: string; orderId?: string }>('/payment/verify-payment', body, {
+      // The server checks Razorpay and emails the invoice before replying.
+      timeout: 60_000,
+    }),
 };
 
 export const plansApi = {

@@ -77,6 +77,19 @@
 
 **Test:** as a Google user, change-password → 400 (not 500); action-otp → email; change-phone with that code → phone updated; reuse the code → rejected.
 
+## Realtime calls feed and plan chat (socket events)
+
+New `src/utils/feedSocket.js`, started from `index.js` next to the quiz socket (same connection and token auth). Events carry only ids, never content; apps refetch through the REST endpoints, so locking and membership rules still apply.
+
+| Client sends | Who may join | Server sends |
+|---|---|---|
+| `join_daily_calls` / `leave_daily_calls` | anyone (guests see locked cards) | `daily_call_changed { id, action }` after create / update / delete in `dailyCall.controller.js` |
+| `join_plan_chat { planName }` / `leave_plan_chat { planName }` | admin, or an active member of that plan (same check as `GET /chat/get/:planName`); otherwise `plan_chat_error { planName, message }` | `chat_message_changed { planName, id, action }` after create / edit / delete in `chat.controller.js`, to that plan's room only |
+
+`action` is `created`, `updated` or `deleted`. The old app ignores these events.
+
+**Test:** restart the backend. Open Calls in the new app, post a call from the admin side → it appears within a second without reopening. Open a plan chat as a member, post a message for that plan → it appears. As a non-member, the chat stays "Members only" and gets no events.
+
 ## Hardening
 
 - Search text in `/daily-calls`, `/daily-calls/admin/all`, `/chat/get/:plan` is matched literally (a search like `NIFTY (50` no longer errors).

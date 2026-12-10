@@ -13,7 +13,8 @@ import { useSessionStore } from '@/store/sessionStore';
  */
 let socket: Socket | null = null;
 let currentToken: string | null = null;
-const rooms = new Set<string>();
+/** Joined rooms: key → join event + payload, re-sent after every (re)connect. */
+const rooms = new Map<string, { event: string; payload?: unknown }>();
 const listeners = new Map<string, Set<(payload: unknown) => void>>();
 
 function create(token: string | null) {
@@ -28,7 +29,7 @@ function create(token: string | null) {
   });
   s.on('connect', () => {
     logger.debug('socket', `connected${token ? ' (user)' : ' (guest)'}`);
-    rooms.forEach((room) => s.emit(room));
+    rooms.forEach((r) => s.emit(r.event, r.payload));
   });
   s.on('disconnect', (reason) => logger.debug('socket', `disconnected: ${reason}`));
   s.on('connect_error', (e) => logger.debug('socket', `connect error: ${e.message}`));
@@ -56,12 +57,17 @@ function disconnect() {
 }
 
 export const socketService = {
-  /** Join a room now and after every reconnect (e.g. 'join_quiz_settings'). Returns leave(). */
-  join(joinEvent: string) {
-    rooms.add(joinEvent);
-    if (socket?.connected) socket.emit(joinEvent);
+  /**
+   * Join a room now and after every reconnect (e.g. 'join_quiz_settings', or
+   * 'join_plan_chat' with { planName }). Returns leave(); `leaveEvent` is sent to the server then.
+   */
+  join(joinEvent: string, payload?: unknown, leaveEvent?: string) {
+    const key = `${joinEvent}:${JSON.stringify(payload ?? null)}`;
+    rooms.set(key, { event: joinEvent, payload });
+    if (socket?.connected) socket.emit(joinEvent, payload);
     return () => {
-      rooms.delete(joinEvent);
+      rooms.delete(key);
+      if (leaveEvent && socket?.connected) socket.emit(leaveEvent, payload);
     };
   },
   /** Subscribe to a server event. Survives reconnects and token changes. Returns unsubscribe. */

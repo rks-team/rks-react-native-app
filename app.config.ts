@@ -49,6 +49,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         android: {
           // Cleartext HTTP only outside production (local backend on http://<LAN IP>:<port>).
           usesCleartextTraffic: !IS_PROD,
+          // Razorpay SDK (T3.5.1): keep its classes and JS bridge in minified release builds.
+          extraProguardRules: [
+            '-keepattributes *Annotation*',
+            '-dontwarn com.razorpay.**',
+            '-keep class com.razorpay.** {*;}',
+            '-optimizations !method/inlining/',
+            '-keepclasseswithmembers class * { public void onPayment*(...); }',
+          ].join('\n'),
         },
       },
     ],

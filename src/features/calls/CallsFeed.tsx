@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,6 +16,8 @@ import type { DailyCall } from '@/api/types';
 import { EmptyState, ErrorState, Icon, IconButton, SkeletonCard, Text, TextInput } from '@/components/ui';
 import { formatDayLabel, formatTime, IST } from '@/lib/format';
 import { useTheme } from '@/theme';
+
+import { useLiveUpdates } from '@/features/realtime/useLiveUpdates';
 
 import { CallBubble, DaySeparator } from './CallBubble';
 import { callId } from './callUtils';
@@ -62,6 +64,24 @@ export function CallsFeed() {
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? undefined : callId(last[last.length - 1]!)),
   });
   const items = useMemo(() => flatten(feed.data?.pages), [feed.data]);
+
+  // Realtime: a call was posted / edited / deleted → refetch the feed (and that call's details).
+  const queryClient = useQueryClient();
+  useLiveUpdates<{ id: string; action: string }>({
+    room: { join: 'join_daily_calls', leave: 'leave_daily_calls' },
+    event: 'daily_call_changed',
+    onChange: (p) => {
+      void feed.refetch();
+      if (p?.id) void queryClient.invalidateQueries({ queryKey: queryKeys.call(p.id) });
+    },
+  });
+  const [pulling, setPulling] = useState(false);
+  const onPullRefresh = async () => {
+    setPulling(true);
+    await feed.refetch();
+    setPulling(false);
+  };
+
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
@@ -186,6 +206,8 @@ export function CallsFeed() {
         data={items}
         keyExtractor={callId}
         contentContainerStyle={{ padding: spacing.screen, gap: spacing.sm }}
+        refreshing={pulling}
+        onRefresh={() => void onPullRefresh()}
         onScroll={onScroll}
         scrollEventThrottle={64}
         onEndReachedThreshold={0.4}

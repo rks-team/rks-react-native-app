@@ -25,6 +25,7 @@ import {
 } from '@/components/ui';
 import { AttachmentList } from '@/features/calls/Attachments';
 import { CallCheckoutSheet } from '@/features/calls/CallCheckoutSheet';
+import { usePay } from '@/features/payments/usePay';
 import { isFree } from '@/features/calls/callUtils';
 import { usePurchaseGate } from '@/features/purchase/usePurchaseGate';
 import { formatDateTime, formatRupees } from '@/lib/format';
@@ -44,6 +45,7 @@ export default function CallDetailsScreen() {
   const call = useQuery({ queryKey: queryKeys.call(id), queryFn: () => callsApi.get(id), enabled: !!id });
 
   const gate = usePurchaseGate();
+  const { pay, paying } = usePay();
   const sheetRef = useRef<BottomSheetModal>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -132,11 +134,24 @@ export default function CallDetailsScreen() {
           callId={id}
           title={call.data.title}
           open={checkoutOpen}
+          paying={paying}
           onDismiss={() => setCheckoutOpen(false)}
           onNotNeeded={refreshAfterUnlock}
-          onPay={() => {
-            // T3.5.3 connects Razorpay here: create-order → checkout → verify → refreshAfterUnlock().
-            toast.info('Payments are not connected yet. They arrive with the Razorpay step (T3.5).');
+          onPay={async (q, mobile) => {
+            const status = await pay({
+              purchase: { kind: 'call', callId: id },
+              title: call.data?.title ?? 'Call',
+              couponCode: q.coupon?.code,
+              mobile,
+            });
+            if (status === 'success') {
+              refreshAfterUnlock();
+              toast.success(
+                `Call unlocked. Invoice sent to ${useSessionStore.getState().user?.email ?? 'your email'}.`,
+              );
+            } else if (status === 'failed' || status === 'pending') {
+              sheetRef.current?.dismiss();
+            }
           }}
         />
       ) : null}

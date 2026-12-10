@@ -204,3 +204,34 @@ export interface VideoQuizActive {
   isEnded?: boolean;
   quiz?: { _id: string; winner?: VideoQuizWinner | { isWinner: false } | null };
 }
+
+/** POST /payment/create-order (amount in paise; the server prices the order). */
+export interface RazorpayOrder {
+  id: string;
+  amount: number;
+  currency: 'INR';
+  receipt: string;
+  status: string;
+  key_id: string;
+  notes: Record<string, string>;
+}
+
+/** Body of POST /payment/verify-payment. */
+export interface VerifyPaymentBody {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+  planName?: string;
+  duration?: Duration;
+  callId?: string;
+  couponCode?: string;
+  isBusiness?: boolean;
+  companyName?: string;
+  gstNumber?: string;
+  email?: string;
+  address?: string;
+  state?: string;
+  pinCode?: string;
+  panNumber?: string;
+  dob?: string;
+}

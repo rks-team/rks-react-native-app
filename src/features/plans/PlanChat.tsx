@@ -12,6 +12,8 @@ import { formatDayLabel, formatTime, IST } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { formatInTimeZone } from 'date-fns-tz';
 
+import { useLiveUpdates } from '@/features/realtime/useLiveUpdates';
+
 const PAGE_SIZE = 30;
 const SEARCH_LIMIT = 50;
 /** flows §9.3: load older pages until a reply's original is found, at most 5. */
@@ -36,7 +38,7 @@ function flatten(pages: ChatMessage[][] | undefined): ChatMessage[] {
 
 /**
  * T3.4.6 Membership Chat (flows §9.3): read-only, newest at the bottom, older pages on scroll up,
- * reply quotes jump to the original, search mode. Refreshes on focus and every 60 s.
+ * reply quotes jump to the original, search mode. Live via socket events; also refreshes on focus and reconnect.
  * `onForbidden` is shown when the user is not an active member (403).
  */
 export function PlanChat({
@@ -58,7 +60,6 @@ export function PlanChat({
     queryFn: ({ pageParam }) => chatApi.list(planName, { limit: PAGE_SIZE, beforeId: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? undefined : last[0]?._id),
-    refetchInterval: 60_000,
     retry: (count, e) => toApiError(e).status !== 403 && count < 2,
   });
   const items = useMemo(() => flatten(feed.data?.pages), [feed.data]);
@@ -66,6 +67,21 @@ export function PlanChat({
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
+
+  // Realtime: new / edited / deleted message in this plan → refetch (members only, server-checked).
+  useLiveUpdates<{ planName: string }>({
+    room: { join: 'join_plan_chat', leave: 'leave_plan_chat', payload: { planName } },
+    event: 'chat_message_changed',
+    accept: (p) => p.planName === planName,
+    onChange: () => void feed.refetch(),
+    enabled: !feed.isError,
+  });
+  const [pulling, setPulling] = useState(false);
+  const onPullRefresh = async () => {
+    setPulling(true);
+    await feed.refetch();
+    setPulling(false);
+  };
 
   const { refetch } = feed;
   useFocusEffect(
@@ -167,7 +183,8 @@ export function PlanChat({
         data={items}
         keyExtractor={(m) => m._id}
         contentContainerStyle={{ padding: spacing.screen, gap: spacing.sm }}
-        refreshing={false}
+        refreshing={pulling}
+        onRefresh={() => void onPullRefresh()}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();

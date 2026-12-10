@@ -10,6 +10,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { queryClient, wireQueryClientToApp } from '@/api/queryClient';
 import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
+import { usePendingPaymentRecovery } from '@/features/payments/usePendingPaymentRecovery';
 import { LaunchPopupHost } from '@/features/home/LaunchPopup';
 import { logger } from '@/lib/logger';
 import { useRefreshUserOnResume } from '@/services/appLifecycle';
@@ -62,8 +63,9 @@ export default function RootLayout() {
             <BottomSheetModalProvider>
               <RootStack />
               <TopOfflineBanner />
-              <ToastHost />
             </BottomSheetModalProvider>
+            {/* Outside the sheet provider so toasts show above open bottom sheets. */}
+            <ToastHost />
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
@@ -75,6 +77,7 @@ function RootStack() {
   const { colors } = useTheme();
   useRefreshUserOnResume();
   useForcedSignOutNotice();
+  usePendingPaymentRecovery();
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>

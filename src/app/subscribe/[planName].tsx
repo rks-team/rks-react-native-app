@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { paymentApi, plansApi, queryKeys } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
-import type { Duration, Quote } from '@/api/types';
+import type { Duration } from '@/api/types';
 import {
   Button,
   Card,
@@ -26,6 +26,7 @@ import {
   TextInput,
   toast,
 } from '@/components/ui';
+import { usePay } from '@/features/payments/usePay';
 import { DURATION_LABEL, isDuration, offeredDurations } from '@/features/plans/planUtils';
 import {
   type Billing,
@@ -193,16 +194,20 @@ function SubscribeForm({
   // The applied coupon may not cover a newly chosen duration.
   const couponNoLongerValid = !!applied && !!quoteErr?.code?.startsWith('COUPON_');
 
-  function pay(q: Quote) {
+  const { pay: startPayment, paying } = usePay();
+  async function pay() {
     const e = validateBilling(billing);
     setErrors(e);
     if (Object.keys(e).length) {
       toast.error('Please check the highlighted details.');
       return;
     }
-    // T3.5.3: create-order { planName, duration, couponCode } → Razorpay → verify-payment with billing.
-    void q;
-    toast.info('Payments are not connected yet. They arrive with the Razorpay step (T3.5).');
+    await startPayment({
+      purchase: { kind: 'plan', planName, duration },
+      title: planName,
+      couponCode: applied || undefined,
+      billing,
+    });
   }
 
   const q = quote.data;
@@ -218,7 +223,8 @@ function SubscribeForm({
             arrow
             fullWidth
             disabled={!q || couponNoLongerValid}
-            onPress={() => q && pay(q)}
+            loading={paying}
+            onPress={() => void pay()}
           />
         </View>
       }

@@ -78,6 +78,13 @@ function DashboardBody({ data }: { data: DashboardData }) {
   const liveQuiz = useLiveQuizEnabled();
   const weeklyQuiz = useWeeklyQuizVisible();
   const callsToday = data.stats.callsToday ?? 0;
+  // A renewal adds a second active period for the same plan: show each plan once, latest expiry.
+  const latest = new Map<string, DashboardData['memberships'][number]>();
+  for (const m of data.memberships) {
+    const prev = latest.get(m.planName);
+    if (!prev || new Date(m.expiryDate) > new Date(prev.expiryDate)) latest.set(m.planName, m);
+  }
+  const memberships = [...latest.values()];
 
   return (
     <>
@@ -98,7 +105,7 @@ function DashboardBody({ data }: { data: DashboardData }) {
 
       <View style={{ gap: spacing.sm }}>
         <SectionHeader index="/01" title="Your Memberships" />
-        {data.memberships.length === 0 ? (
+        {memberships.length === 0 ? (
           <Card padded={false}>
             <EmptyState
               icon="layers-outline"
@@ -109,7 +116,7 @@ function DashboardBody({ data }: { data: DashboardData }) {
             />
           </Card>
         ) : (
-          data.memberships.map((m) => (
+          memberships.map((m) => (
             <Card
               key={m.planName}
               onPress={() => router.push(`/plan-chat/${encodeURIComponent(m.planName)}` as Href)}
