@@ -864,11 +864,11 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.2.4 (2026-12-10) User Dashboard (tested with the local backend; memberships open `/plan-chat/[planName]`, a placeholder until T3.4.6)
 
 **3.3 Daily Calls**
-- [ ] T3.3.1 Calls list (search, refresh, locked/unlocked cards, CALL vs MESSAGE)
-- [ ] T3.3.2 Call details + thread context
-- [ ] T3.3.3 Attachments (PDF/image in the in-app viewer)
-- [ ] T3.3.4 KYC sheet (`/auth/update-kyc`)
-- [ ] T3.3.5 Unlock call flow (auth → e-sign → KYC → pay → refresh)
+- [x] T3.3.1 Calls list (search, refresh, locked/unlocked cards, CALL vs MESSAGE). Chat-style inverted FlatList, `beforeId` paging, IST day separators, Jump to latest / New calls, search → jump + highlight.
+- [x] T3.3.2 Call details + thread context. Reply quotes jump to the parent in the feed (loads older pages, up to 10, then falls back to Call Details); 404 → "Not available".
+- [~] T3.3.3 Attachments. Images open in the in-app viewer; PDF/DOC open in the phone's own viewer for now (an in-app PDF viewer needs a native module, so it comes with the T3.6 WebView rebuild). Not yet seen with real attachments (no test call has any).
+- [x] T3.3.4 KYC sheet (`/auth/update-kyc`). Investor verification screen `/verification`: Step 1 PAN + DOB (DD/MM/YYYY mask; no date picker installed); Step 2 e-sign shown, disabled until T3.6.
+- [~] T3.3.5 Unlock call flow (auth → e-sign → KYC → pay → refresh). Gate, resume and checkout sheet (server quote) built; Pay waits for T3.5 (Razorpay), and the sheet can't be reached until e-sign (T3.6, B03).
 - [ ] T3.3.6 Screenshot protection, if decided ⛔ BLOCKED (B17)
 
 **3.4 Memberships and checkout**

@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components/navigation/PlaceholderScreen';
+import { CallsFeed } from '@/features/calls/CallsFeed';
 
-export default function Screen() {
-  return <PlaceholderScreen title="Calls" task="T3.3" />;
+export default function CallsScreen() {
+  return <CallsFeed />;
 }

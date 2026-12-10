@@ -1,11 +1,13 @@
 import { api } from './client';
 import type {
   AuthResponse,
+  DailyCall,
   DashboardData,
   LandingData,
   LaunchPopup,
   Me,
   MessageResponse,
+  Quote,
   QuizSettings,
   VideoQuizVisibility,
 } from './types';
@@ -44,6 +46,20 @@ export const homeApi = {
   popup: () => api.get<{ success: boolean; data: LaunchPopup }>('/popup').then((r) => r.data),
 };
 
+export const callsApi = {
+  /** Newest first. `beforeId` = cursor (items published before it); fewer than `limit` = end. */
+  list: (params: { limit?: number; beforeId?: string; search?: string }) =>
+    api.get<DailyCall[]>('/daily-calls', { params }),
+  get: (id: string) => api.get<DailyCall>(`/daily-calls/${id}`),
+};
+
+export const paymentApi = {
+  quote: (
+    body:
+      { callId: string; couponCode?: string } | { planName: string; duration: string; couponCode?: string },
+  ) => api.post<{ success: boolean; quote: Quote }>('/payment/quote', body).then((r) => r.quote),
+};
+
 export const quizApi = {
   settings: () => api.get<QuizSettings>('/quiz/settings'),
 };
@@ -58,6 +74,10 @@ export const queryKeys = {
   landing: ['landing'] as const,
   dashboard: ['dashboard'] as const,
   popup: ['popup'] as const,
+  callsFeed: ['calls', 'feed'] as const,
+  callsSearch: (q: string) => ['calls', 'search', q] as const,
+  call: (id: string) => ['calls', 'detail', id] as const,
+  quote: (key: string) => ['quote', key] as const,
   quizSettings: ['quiz', 'settings'] as const,
   videoQuizVisibility: ['video-quiz', 'visibility'] as const,
 };

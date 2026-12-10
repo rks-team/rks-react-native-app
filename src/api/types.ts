@@ -104,3 +104,45 @@ export interface LaunchPopup {
   title: string;
   expiresAt: string | null;
 }
+
+/** Daily call / message as users see it (api-contract §1, §4). Locked calls hide the content fields. */
+export interface Attachment {
+  fileName: string;
+  filePath: string;
+  /** MIME type. */
+  fileType: string;
+}
+
+export interface DailyCall {
+  id: string;
+  _id?: string;
+  type: 'CALL' | 'MESSAGE';
+  title: string;
+  scrip?: string;
+  /** Rupees before GST; 0 = free. */
+  price: number;
+  publishedAt: string;
+  createdAt?: string;
+  replyTo: { id: string; title: string } | null;
+  isUnlocked: boolean;
+  isPurchased: boolean;
+  rationale: string;
+  additionalComments: string;
+  attachments: Attachment[];
+}
+
+/** POST /payment/quote → quote (₹). */
+export interface Quote {
+  kind: 'membership' | 'call';
+  planName?: string;
+  duration?: Duration;
+  callId?: string;
+  title?: string;
+  currency: 'INR';
+  base: number;
+  discount: number;
+  discountedBase: number;
+  gst: number;
+  total: number;
+  coupon: null | { code: string; type: 'plan' | 'winner'; discountPercentage?: number };
+}
