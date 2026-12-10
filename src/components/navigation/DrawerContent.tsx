@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, type IconName, Logo, SebiLine, SegmentedControl, Text } from '@/components/ui';
+import { useSignOut } from '@/features/auth/useSignOut';
 import { useLiveQuizEnabled, useWeeklyQuizVisible } from '@/store/featureVisibility';
 import { useSessionStore } from '@/store/sessionStore';
 import type { ThemePreference } from '@/store/themeStore';
@@ -61,6 +62,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   const user = useSessionStore((s) => s.user);
   const items = useDrawerItems();
   const activeRoute = props.state.routes[props.state.index]?.name;
+  const signOut = useSignOut();
   useDoubleBackToExit();
 
   return (
@@ -125,6 +127,19 @@ export function DrawerContent(props: DrawerContentComponentProps) {
           borderTopColor: colors.border,
         }}
       >
+        {user ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              props.navigation.closeDrawer();
+              signOut.ask();
+            }}
+            style={[styles.item, { gap: spacing.sm, paddingHorizontal: spacing.md }]}
+          >
+            <Icon name="log-out-outline" size={22} color="muted" />
+            <Text variant="bodyMedium">Sign Out</Text>
+          </Pressable>
+        ) : null}
         <SegmentedControl<ThemePreference>
           fullWidth
           value={preference}
@@ -150,6 +165,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
         </Text>
         <SebiLine align="left" />
       </View>
+      {signOut.dialog}
     </View>
   );
 }

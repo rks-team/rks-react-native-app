@@ -849,13 +849,13 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 ### Phase 3: User features (≈15 days)
 
 **3.1 Authentication**
-- [ ] T3.1.1 Login (email) + validation + errors
-- [ ] T3.1.2 Pending-deletion login → cancel deletion flow
-- [ ] T3.1.3 Signup → Verify OTP (expiry countdown; resend via `/auth/resend-otp`)
-- [ ] T3.1.4 Forgot password → Reset password
+- [x] T3.1.1 (2026-12-10) Login (email) + validation + errors. Auth screens are one modal stack in `src/app/(auth)/`; tested end to end against the local backend + test DB with Ethereal email (`docs/email-testing.md`)
+- [x] T3.1.2 (2026-12-10) Pending-deletion login → cancel deletion flow
+- [x] T3.1.3 (2026-12-10) Signup → Verify OTP (expiry countdown; resend via `/auth/resend-otp`)
+- [x] T3.1.4 (2026-12-10) Forgot password → Reset password
 - [ ] T3.1.5 Google sign-in ⛔ BLOCKED (B04)
 - [ ] T3.1.6 Sign in with Apple, if decided ⛔ BLOCKED (B11)
-- [ ] T3.1.7 Logout (clear session, cache, socket, push token via `/auth/fcm-token/remove`)
+- [x] T3.1.7 (2026-12-10) Logout (clear session, cache, socket, push token via `/auth/fcm-token/remove`)
 
 **3.2 Landing and Dashboard**
 - [ ] T3.2.1 Landing (brand hero, arch portrait, credentials ticker, vision, market setup, plan groups, social links) ⛔ portrait BLOCKED (B08)

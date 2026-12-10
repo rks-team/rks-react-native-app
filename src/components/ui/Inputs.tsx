@@ -21,11 +21,17 @@ type FieldProps = {
   error?: string;
 };
 
-export type TextInputProps = RNTextInputProps & FieldProps & { leftIcon?: IconName; right?: React.ReactNode };
+export type TextInputProps = RNTextInputProps &
+  FieldProps & {
+    leftIcon?: IconName;
+    /** Fixed text before the value, e.g. "+91". */
+    prefix?: string;
+    right?: React.ReactNode;
+  };
 
 /** Labelled text field with hint and error text. Errors are announced to screen readers. */
 export const TextInput = forwardRef<InputRef, TextInputProps>(function TextInput(
-  { label, hint, error, leftIcon, right, editable = true, style, onFocus, onBlur, ...rest },
+  { label, hint, error, leftIcon, prefix, right, editable = true, style, onFocus, onBlur, ...rest },
   ref,
 ) {
   const { colors, radius, spacing, typography } = useTheme();
@@ -53,6 +59,11 @@ export const TextInput = forwardRef<InputRef, TextInputProps>(function TextInput
         ]}
       >
         {leftIcon ? <Icon name={leftIcon} size={20} color="muted" /> : null}
+        {prefix ? (
+          <Text color="muted" importantForAccessibility="no">
+            {prefix}
+          </Text>
+        ) : null}
         <RNTextInput
           ref={ref}
           editable={editable}

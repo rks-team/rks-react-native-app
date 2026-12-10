@@ -12,6 +12,7 @@ import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
 import { logger } from '@/lib/logger';
 import { useRefreshUserOnResume } from '@/services/appLifecycle';
+import { registerPushTokenSignOut } from '@/services/pushToken';
 import { startSocketService } from '@/services/socket';
 import { useSessionStore } from '@/store/sessionStore';
 import { useThemeStore } from '@/store/themeStore';
@@ -26,6 +27,7 @@ type WithDefaultProps = { defaultProps?: { maxFontSizeMultiplier?: number } };
 (TextInput as unknown as WithDefaultProps).defaultProps = { maxFontSizeMultiplier: maxFontScale };
 
 wireQueryClientToApp();
+registerPushTokenSignOut();
 
 /** Root: providers, splash hold (T2.2.2), app services. Navigation lives in (drawer) and stack routes. */
 export default function RootLayout() {
@@ -75,7 +77,7 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(drawer)" />
-      <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
