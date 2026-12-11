@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DailyCall } from '@/api/types';
 import { Badge, Button, Icon, Label, Text } from '@/components/ui';
-import { formatDayLabel, formatTime } from '@/lib/format';
+import { formatDayLabel, formatRupees, formatTime } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 import { AttachmentList } from './Attachments';
@@ -65,7 +65,7 @@ export const CallBubble = memo(function CallBubble({ call, highlighted, onOpen, 
 
       <View style={[styles.row, { gap: spacing.xs }]}>
         <Label>{isMessage ? 'Update' : 'Call'}</Label>
-        {!isMessage && call.isUnlocked ? (
+        {!isMessage && call.isUnlocked && call.purchaseCount === undefined ? (
           <Badge label={call.isPurchased && !isFree(call) ? 'Purchased' : 'Free'} tone="success" />
         ) : null}
         <View style={styles.flex} />
@@ -86,6 +86,12 @@ export const CallBubble = memo(function CallBubble({ call, highlighted, onOpen, 
         <Button title={unlockLabel(call)} size="sm" icon="lock-open-outline" onPress={() => onUnlock(id)} />
       ) : null}
 
+      {call.purchaseCount !== undefined && !isMessage ? (
+        <Text variant="small" color="muted">
+          {isFree(call) ? 'Free' : `₹${call.price}`} · {call.purchaseCount} bought ·{' '}
+          {formatRupees(call.totalRevenue ?? 0)}
+        </Text>
+      ) : null}
       <Text variant="small" color="muted" align="right">
         {formatTime(call.publishedAt)}
       </Text>

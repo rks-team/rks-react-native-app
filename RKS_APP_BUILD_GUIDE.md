@@ -910,16 +910,16 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 
 ### Phase 4: Admin features (≈8 days)
 
-- [ ] T4.1 Admin drawer + guard
-- [ ] T4.2 Admin Dashboard (stats, plan list, delete plan with confirm)
-- [ ] T4.3 Admin Daily Calls: list + search
-- [ ] T4.4 Post call form (all fields, price, up to 5 attachments via picker)
-- [ ] T4.5 Edit / delete call; reply message (`MESSAGE`, `replyTo`)
-- [ ] T4.6 Unlocked Calls Report (IST date range, search, totals, Excel export + share)
-- [ ] T4.7 User Status (tabs, debounced search, infinite scroll, Excel export all)
-- [ ] T4.8 Create Plan (pricing per duration, coupons)
-- [ ] T4.9 Edit Plan
-- [ ] T4.10 Admin Plan Chat (post, reply, edit, delete, search)
+- [x] T4.1 Admin drawer + guard
+- [x] T4.2 Admin Dashboard (stats, plan list, delete plan with confirm)
+- [x] T4.3 Admin Daily Calls: list + search
+- [x] T4.4 Post call form (all fields, price, up to 5 attachments via picker)
+- [x] T4.5 Edit / delete call; reply message (`MESSAGE`, `replyTo`)
+- [x] T4.6 Unlocked Calls Report (IST date range, search, totals, Excel export + share)
+- [x] T4.7 User Status (tabs, debounced search, infinite scroll, Excel export all)
+- [x] T4.8 Create Plan (pricing per duration, coupons)
+- [x] T4.9 Edit Plan
+- [x] T4.10 Admin Plan Chat (post, reply, edit, delete, search)
 
 ### Phase 5: Native integrations (≈5 days)
 

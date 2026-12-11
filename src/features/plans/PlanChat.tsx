@@ -46,11 +46,14 @@ export function PlanChat({
   searchOpen,
   onCloseSearch,
   forbidden,
+  onMessagePress,
 }: {
   planName: string;
   searchOpen: boolean;
   onCloseSearch: () => void;
   forbidden: (message: string) => React.ReactNode;
+  /** Admin (T4.10): tap a message for Reply · Edit · Delete. */
+  onMessagePress?: (message: ChatMessage) => void;
 }) {
   const { colors, spacing } = useTheme();
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -211,7 +214,12 @@ export function PlanChat({
           return (
             <View>
               {showDay ? <DaySeparator date={item.createdAt} /> : null}
-              <ChatBubble message={item} highlighted={highlightId === item._id} onJump={onJump} />
+              <ChatBubble
+                message={item}
+                highlighted={highlightId === item._id}
+                onJump={onJump}
+                onPress={onMessagePress}
+              />
             </View>
           );
         }}
@@ -224,15 +232,20 @@ const ChatBubble = memo(function ChatBubble({
   message,
   highlighted,
   onJump,
+  onPress,
 }: {
   message: ChatMessage;
   highlighted: boolean;
   onJump: (id: string) => void;
+  onPress?: (message: ChatMessage) => void;
 }) {
   const { colors, radius, spacing } = useTheme();
   const reply = message.replyTo;
   return (
-    <View
+    <Pressable
+      disabled={!onPress || message.isDeleted}
+      onPress={() => onPress?.(message)}
+      accessibilityHint={onPress ? 'Opens reply, edit and delete' : undefined}
       style={[
         styles.bubble,
         {
@@ -272,7 +285,7 @@ const ChatBubble = memo(function ChatBubble({
         {message.isEdited && !message.isDeleted ? 'edited · ' : ''}
         {formatTime(message.createdAt)}
       </Text>
-    </View>
+    </Pressable>
   );
 });
 

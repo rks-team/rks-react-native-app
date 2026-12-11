@@ -129,6 +129,10 @@ export interface DailyCall {
   rationale: string;
   additionalComments: string;
   attachments: Attachment[];
+  /** Admin feed only. */
+  purchaseCount?: number;
+  /** Admin feed only (₹). */
+  totalRevenue?: number;
 }
 
 /** POST /payment/quote → quote (₹). */
@@ -156,6 +160,7 @@ export interface Plan {
   name: string;
   description: string;
   pricing: Pricing;
+  coupons?: PlanCoupon[];
   createdAt: string;
   updatedAt: string;
 }
@@ -322,4 +327,117 @@ export interface LiveQuizHistoryItem {
     timeTakenSeconds: number;
     submittedAt: string;
   };
+}
+
+/* ───────────── Admin (api-contract §4, §5, §11) ───────────── */
+
+export interface PlanCoupon {
+  code: string;
+  pricing: Pricing;
+}
+
+export interface PlanInput {
+  name: string;
+  description: string;
+  pricing: Pricing;
+  coupons: PlanCoupon[];
+}
+
+/** GET /daily-calls/admin/all item (raw document + stats). */
+export interface AdminDailyCall {
+  _id: string;
+  type: 'CALL' | 'MESSAGE';
+  title: string;
+  price: number;
+  rationale: string;
+  additionalComments: string;
+  replyTo: { _id: string; title: string } | string | null;
+  attachments: Attachment[];
+  publishedAt: string;
+  createdAt: string;
+  purchaseCount: number;
+  totalRevenue: number;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  callsPostedToday: number;
+  todayRevenue: number;
+}
+
+export type UserTab = 'subscribed' | 'nonsubscribed' | 'all';
+
+export interface AdminUser {
+  _id: string;
+  name: string;
+  email: string;
+  mobileNumber?: string;
+  role: Role;
+  createdAt: string;
+  address?: string;
+  state?: string;
+  pinCode?: string;
+  panNumber?: string;
+  dob?: string;
+  accountStatus?: string;
+  deletedAt?: string | null;
+  memberships: {
+    _id: string;
+    planName: string;
+    duration: Duration;
+    status: string;
+    startDate: string;
+    expiryDate: string;
+    /** Paise. */
+    amountPaid: number;
+    razorpayPaymentId?: string;
+  }[];
+  unlockedCalls: { callId: string; title: string; purchasedAt: string; /** Paise. */ amountPaid: number }[];
+  /** ₹ */
+  unlockedCallsTotal: number;
+  membershipsTotal: number;
+  totalAmountPaid: number;
+  planName?: string;
+  status?: string;
+  expiryDate?: string;
+}
+
+export interface AdminUsersPage {
+  subscribedCount: number;
+  nonSubscribedCount: number;
+  totalUsers: number;
+  page: number;
+  hasMore: boolean;
+  totalFilteredItems: number;
+  users: AdminUser[];
+}
+
+export interface AdminUsersExport {
+  subscribedUsers: AdminUser[];
+  nonSubscribedUsers: AdminUser[];
+  allUsers: AdminUser[];
+}
+
+export interface UnlockedCallsReport {
+  summary: {
+    totalRevenue: number;
+    totalTaxableAmount: number;
+    totalGST: number;
+    totalPurchases: number;
+    uniqueBuyers: number;
+  };
+  purchases: {
+    _id: string;
+    purchasedAt: string;
+    razorpayPaymentId: string;
+    userName: string;
+    mobileNumber?: string;
+    email: string;
+    panNumber?: string;
+    dob?: string;
+    callTitle: string;
+    grossAmount: number;
+    taxableAmount: number;
+    gstAmount: number;
+  }[];
 }

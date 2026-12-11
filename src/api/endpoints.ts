@@ -1,6 +1,13 @@
-import { api } from './client';
+import { api, multipartConfig, toFormData, type UploadFile } from './client';
 import type {
+  AdminDailyCall,
+  AdminStats,
+  AdminUsersExport,
+  AdminUsersPage,
   AuthResponse,
+  PlanInput,
+  UnlockedCallsReport,
+  UserTab,
   ChatMessage,
   DailyCall,
   DashboardData,
@@ -129,7 +136,70 @@ export const videoQuizApi = {
 };
 
 /** Query keys in one place so invalidation stays consistent. */
+/** Admin admin-feed item → the feed's DailyCall shape (admins see everything unlocked). */
+function fromAdminCall(c: AdminDailyCall): DailyCall {
+  const parent = c.replyTo && typeof c.replyTo === 'object' ? c.replyTo : null;
+  return {
+    ...c,
+    id: c._id,
+    replyTo: parent ? { id: parent._id, title: parent.title } : null,
+    isUnlocked: true,
+    isPurchased: false,
+  };
+}
+
+export type CallFields = {
+  type: 'CALL' | 'MESSAGE';
+  title: string;
+  price: number;
+  rationale?: string;
+  additionalComments?: string;
+  replyTo?: string;
+};
+
+export const adminApi = {
+  stats: () => api.get<{ stats: AdminStats }>('/admin/dashboard-stats').then((r) => r.stats),
+  calls: (params: { limit?: number; beforeId?: string; search?: string }) =>
+    api.get<AdminDailyCall[]>('/daily-calls/admin/all', { params }).then((list) => list.map(fromAdminCall)),
+  createCall: (fields: CallFields, files: UploadFile[], onProgress?: (f: number) => void) =>
+    api.post<DailyCall>('/daily-calls', toFormData(fields, files), {
+      ...multipartConfig,
+      onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0),
+    }),
+  updateCall: (
+    id: string,
+    fields: Partial<CallFields>,
+    files: UploadFile[],
+    onProgress?: (f: number) => void,
+  ) =>
+    api.put<DailyCall>(`/daily-calls/${id}`, toFormData(fields, files), {
+      ...multipartConfig,
+      onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0),
+    }),
+  deleteCall: (id: string) => api.delete<MessageResponse>(`/daily-calls/${id}`),
+  planByName: (name: string) => api.get<Plan>(`/plans/by-name/${encodeURIComponent(name)}`),
+  createPlan: (body: PlanInput) => api.post<Plan>('/plans/createPlan', body),
+  updatePlan: (id: string, body: PlanInput) => api.put<Plan>(`/plans/update/${id}`, body),
+  deletePlan: (id: string) => api.delete<MessageResponse>(`/plans/delete/${id}`),
+  postChat: (body: { planName: string; content: string; replyTo?: string }) =>
+    api.post<ChatMessage>('/chat/create', body),
+  editChat: (id: string, content: string) => api.put<ChatMessage>(`/chat/edit/${id}`, { content }),
+  deleteChat: (id: string) => api.delete<ChatMessage>(`/chat/delete/${id}`),
+  users: (params: { page: number; limit?: number; tab: UserTab; search?: string }) =>
+    api.get<AdminUsersPage>('/admin/all-user', { params: { limit: 20, ...params } }),
+  exportUsers: (params: { tab: UserTab; search?: string }) =>
+    api.get<AdminUsersExport>('/admin/all-user', { params: { ...params, exportAll: true }, timeout: 60_000 }),
+  unlockedReport: (params: { fromDate: string; toDate: string }) =>
+    api.get<UnlockedCallsReport>('/admin/unlocked-calls-report', { params }),
+};
+
 export const queryKeys = {
+  adminStats: ['admin', 'stats'] as const,
+  adminCalls: ['admin', 'calls'] as const,
+  adminCallsSearch: (q: string) => ['admin', 'calls', 'search', q] as const,
+  adminPlan: (name: string) => ['admin', 'plan', name] as const,
+  adminUsers: (tab: string, q: string) => ['admin', 'users', tab, q] as const,
+  adminReport: (from: string, to: string) => ['admin', 'report', from, to] as const,
   me: ['me'] as const,
   landing: ['landing'] as const,
   dashboard: ['dashboard'] as const,

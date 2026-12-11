@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { callsApi, queryKeys } from '@/api/endpoints';
+import { adminApi, callsApi, queryKeys } from '@/api/endpoints';
 import type { DailyCall } from '@/api/types';
 import { EmptyState, ErrorState, Icon, IconButton, SkeletonCard, Text, TextInput } from '@/components/ui';
 import { formatDayLabel, formatTime, IST } from '@/lib/format';
@@ -52,14 +52,24 @@ function flatten(pages: DailyCall[][] | undefined): DailyCall[] {
  * bottom (an inverted list over newest-first data). Scrolling up loads older pages (`beforeId`).
  * Search finds a call and jumps to it in the feed; reply quotes jump to their parent.
  */
-export function CallsFeed() {
+export function CallsFeed({
+  admin = false,
+  onAdminAction,
+  headerExtra,
+}: {
+  /** Admin feed (T4.3): admin endpoint, stats on each call, tap opens `onAdminAction`. */
+  admin?: boolean;
+  onAdminAction?: (call: DailyCall) => void;
+  headerExtra?: React.ReactNode;
+} = {}) {
   const { colors, radius, spacing } = useTheme();
   const navigation = useNavigation();
   const listRef = useRef<FlatList<DailyCall>>(null);
+  const listFn = admin ? adminApi.calls : callsApi.list;
 
   const feed = useInfiniteQuery({
-    queryKey: queryKeys.callsFeed,
-    queryFn: ({ pageParam }) => callsApi.list({ limit: PAGE_SIZE, beforeId: pageParam }),
+    queryKey: admin ? queryKeys.adminCalls : queryKeys.callsFeed,
+    queryFn: ({ pageParam }) => listFn({ limit: PAGE_SIZE, beforeId: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? undefined : callId(last[last.length - 1]!)),
   });
@@ -132,7 +142,7 @@ export function CallsFeed() {
       }
       if (index < 0) {
         // Too far back (or removed): open it on its own instead.
-        router.push(`/calls/${targetId}` as Href);
+        if (!admin) router.push(`/calls/${targetId}` as Href);
         return;
       }
       setTimeout(() => {
@@ -142,10 +152,20 @@ export function CallsFeed() {
         highlightTimer.current = setTimeout(() => setHighlightId(null), 1500);
       }, 60);
     },
-    [feed],
+    [feed, admin],
   );
 
-  const openCall = useCallback((id: string) => router.push(`/calls/${id}` as Href), []);
+  const openCall = useCallback(
+    (id: string) => {
+      if (!admin) {
+        router.push(`/calls/${id}` as Href);
+        return;
+      }
+      const call = itemsRef.current.find((c) => callId(c) === id);
+      if (call) onAdminAction?.(call);
+    },
+    [admin, onAdminAction],
+  );
   const unlockCall = useCallback((id: string) => router.push(`/calls/${id}?unlock=1` as Href), []);
 
   // Search (flows §6.1): header icon toggles a search bar over the feed.
@@ -153,19 +173,23 @@ export function CallsFeed() {
   useEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <IconButton
-          icon={searchOpen ? 'close' : 'search'}
-          accessibilityLabel={searchOpen ? 'Close search' : 'Search calls'}
-          size={40}
-          onPress={() => setSearchOpen((v) => !v)}
-        />
+        <View style={styles.headerRow}>
+          <IconButton
+            icon={searchOpen ? 'close' : 'search'}
+            accessibilityLabel={searchOpen ? 'Close search' : 'Search calls'}
+            size={40}
+            onPress={() => setSearchOpen((v) => !v)}
+          />
+          {headerExtra}
+        </View>
       ),
     });
-  }, [navigation, searchOpen]);
+  }, [navigation, searchOpen, headerExtra]);
 
   if (searchOpen) {
     return (
       <CallSearch
+        admin={admin}
         onPick={(id) => {
           setSearchOpen(false);
           void jumpTo(id);
@@ -191,7 +215,7 @@ export function CallsFeed() {
       <EmptyState
         icon="pulse-outline"
         title="No calls yet"
-        message="New calls appear here as soon as they are posted."
+        message={admin ? 'Calls you post appear here.' : 'New calls appear here as soon as they are posted.'}
         actionLabel="Refresh"
         onAction={() => void feed.refetch()}
       />
@@ -280,7 +304,7 @@ export function CallsFeed() {
 }
 
 /** Search mode: debounced 400 ms, up to 50 results; tap jumps to the call in the feed. */
-function CallSearch({ onPick }: { onPick: (id: string) => void }) {
+function CallSearch({ onPick, admin }: { onPick: (id: string) => void; admin: boolean }) {
   const { colors, spacing } = useTheme();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
@@ -293,8 +317,8 @@ function CallSearch({ onPick }: { onPick: (id: string) => void }) {
   );
 
   const results = useQuery({
-    queryKey: queryKeys.callsSearch(query),
-    queryFn: () => callsApi.list({ search: query, limit: SEARCH_LIMIT }),
+    queryKey: admin ? queryKeys.adminCallsSearch(query) : queryKeys.callsSearch(query),
+    queryFn: () => (admin ? adminApi.calls : callsApi.list)({ search: query, limit: SEARCH_LIMIT }),
     enabled: query.length >= 2,
   });
 
@@ -366,6 +390,7 @@ function CallSearch({ onPick }: { onPick: (id: string) => void }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
   fab: {
     position: 'absolute',
     height: 44,
