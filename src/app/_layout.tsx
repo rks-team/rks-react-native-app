@@ -11,6 +11,7 @@ import { queryClient, wireQueryClientToApp } from '@/api/queryClient';
 import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
 import { usePendingPaymentRecovery } from '@/features/payments/usePendingPaymentRecovery';
+import { usePushSetup } from '@/features/push/usePushSetup';
 import { LaunchPopupHost } from '@/features/home/LaunchPopup';
 import { logger } from '@/lib/logger';
 import { useRefreshUserOnResume } from '@/services/appLifecycle';
@@ -78,11 +79,13 @@ function RootStack() {
   useRefreshUserOnResume();
   useForcedSignOutNotice();
   usePendingPaymentRecovery();
+  usePushSetup();
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(drawer)" />
         <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="notifications" options={{ presentation: 'modal' }} />
       </Stack>
       <LaunchPopupHost />
     </>

@@ -166,21 +166,22 @@ export function ConfirmDialog({
 /* ───────────────────────── Toast ───────────────────────── */
 
 type ToastKind = 'info' | 'success' | 'error';
-type ToastItem = { id: number; kind: ToastKind; message: string };
+type ToastAction = { label: string; onPress: () => void };
+type ToastItem = { id: number; kind: ToastKind; message: string; action?: ToastAction };
 
 const useToastStore = create<{
   current: ToastItem | null;
-  show: (kind: ToastKind, message: string) => void;
+  show: (kind: ToastKind, message: string, action?: ToastAction) => void;
   hide: () => void;
 }>((set) => ({
   current: null,
-  show: (kind, message) => set({ current: { id: Date.now(), kind, message } }),
+  show: (kind, message, action) => set({ current: { id: Date.now(), kind, message, action } }),
   hide: () => set({ current: null }),
 }));
 
 /** Show a brief message. Copy rules (guide §6.6): short, calm, no exclamation marks. */
 export const toast = {
-  info: (message: string) => useToastStore.getState().show('info', message),
+  info: (message: string, action?: ToastAction) => useToastStore.getState().show('info', message, action),
   success: (message: string) => useToastStore.getState().show('success', message),
   error: (message: string) => useToastStore.getState().show('error', message),
 };
@@ -196,7 +197,7 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!current) return;
-    const t = setTimeout(hide, TOAST_MS);
+    const t = setTimeout(hide, current.action ? TOAST_MS * 2 : TOAST_MS);
     return () => clearTimeout(t);
   }, [current, hide]);
 
@@ -236,6 +237,21 @@ export function ToastHost() {
           <Text variant="small" style={styles.flex}>
             {current.message}
           </Text>
+          {current.action ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                const { onPress } = current.action!;
+                hide();
+                onPress();
+              }}
+            >
+              <Text variant="button" color="primary">
+                {current.action.label}
+              </Text>
+            </Pressable>
+          ) : null}
         </Pressable>
       </Animated.View>
     </View>

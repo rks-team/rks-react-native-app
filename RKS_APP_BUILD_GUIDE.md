@@ -604,7 +604,8 @@ Socket auth for `submit_answer`: confirm in Phase 0 how the backend identifies t
 
 ## 12. Push notifications
 
-- FCM via `@react-native-firebase/messaging` on both platforms (iOS needs APNs ⛔ B05).
+- FCM via `expo-notifications` (device FCM token, channels, foreground handling, tap routing) on both platforms (iOS needs APNs ⛔ B05). Decided over RN Firebase + notifee: one Expo module covers it. `google-services.json` (existing Firebase project `rajesh-kumar-sodhani-afb50`) is git-ignored; provide it to EAS as a file secret (`GOOGLE_SERVICES_JSON`).
+- Note: on dev-client builds a cold-start tap doesn't reach JS (dev launcher drops it); verified working on a release build.
 - Ask for permission **after login** with a short explanation screen first (not on cold start).
 - Android channels (same IDs as the old app so the backend keeps working):
   - `rks_alerts`: "Trading Calls & Alerts", high importance, sound, vibration, public on the lock screen.
@@ -924,20 +925,20 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 ### Phase 5: Native integrations (≈5 days)
 
 **5.1 Push notifications**
-- [ ] T5.1.1 Firebase setup Android (`google-services.json`, verify package)
+- [x] T5.1.1 Firebase setup Android (`google-services.json`, verify package)
 - [ ] T5.1.2 Firebase setup iOS + APNs ⛔ BLOCKED (B05)
-- [ ] T5.1.3 Permission primer screen + request after login
-- [ ] T5.1.4 Channels `rks_alerts` + `default` (notifee)
-- [ ] T5.1.5 Token registration (`/auth/fcm-token` with version + platform), refresh handling
-- [ ] T5.1.6 Foreground toast + tap routing (cold/background/foreground) per Section 12
-- [ ] T5.1.7 End-to-end test: admin posts a call → user receives the push → tap opens the call
+- [x] T5.1.3 Permission primer screen + request after login
+- [x] T5.1.4 Channels `rks_alerts` + `default`
+- [x] T5.1.5 Token registration (`/auth/fcm-token` with version + platform), refresh handling
+- [x] T5.1.6 Foreground toast + tap routing (cold/background/foreground) per Section 12
+- [x] T5.1.7 End-to-end test: admin posts a call → user receives the push → tap opens the call
 
 **5.2 Other native pieces**
 - [ ] T5.2.1 Razorpay config plugin hardening (proguard rules, iOS pods)
 - [ ] T5.2.2 Google sign-in native config ⛔ BLOCKED (B04)
 - [ ] T5.2.3 In-app browser / external links / `mailto:` / store links
-- [ ] T5.2.4 Excel file share sheet (admin)
-- [ ] T5.2.5 Android permissions match the old app (no extra permissions)
+- [x] T5.2.4 Excel file share sheet (admin)
+- [x] T5.2.5 Android permissions match the old app (no extra permissions)
 
 ### Phase 6: QA and hardening (≈5 days)
 
