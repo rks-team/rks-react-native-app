@@ -38,7 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.nxt.rks',
     // Firebase (FCM) config from the existing Firebase project; git-ignored, provide it as an EAS file secret.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
-    versionCode: 22, // old Capacitor app is 1.19 (build 20); 1.20 = 21. Bump by hand for every Play upload.
+    versionCode: 23, // old Capacitor app is 1.19 (build 20); 1.20 = 21; 1.21 = 22 (internal only), 23. Bump by hand for every Play upload.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
@@ -48,6 +48,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // RECEIVE_BOOT_COMPLETED + what FCM needs). Libraries add these; the app doesn't use them.
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
+      // Added by expo-screen-capture for screenshot detection, which the app doesn't use (it only blocks
+      // capture). Play's photo/video policy rejects production releases that declare it (2026-12-15).
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
       'android.permission.NFC', // Razorpay (optional)
       'android.permission.READ_BASIC_PHONE_STATE', // Razorpay (optional)
       'android.permission.USE_BIOMETRIC',
