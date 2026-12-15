@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, Header, IconButton } from '@/components/ui';
 import { PlanChat } from '@/features/plans/PlanChat';
 import { useSubscribe } from '@/features/plans/useSubscribe';
+import { useBlockScreenCapture } from '@/lib/screenCapture';
 import { useTheme } from '@/theme';
 
 /** T3.4.6 Membership Chat route (flows §9.3). */
@@ -14,6 +15,7 @@ export default function PlanChatScreen() {
   const { colors } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const subscribe = useSubscribe();
+  useBlockScreenCapture('plan-chat');
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.background }}>

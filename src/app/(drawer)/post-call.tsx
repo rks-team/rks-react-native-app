@@ -1,19 +1,25 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useMutation } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, StyleSheet } from 'react-native';
 
 import { adminApi } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import type { DailyCall } from '@/api/types';
-import { ConfirmDialog, IconButton, Sheet, toast } from '@/components/ui';
+import { ConfirmDialog, Sheet, toast } from '@/components/ui';
 import { AdminOnly } from '@/components/navigation/Guards';
 import { invalidateAdminCalls } from '@/features/admin/adminCache';
 import { CallsFeed } from '@/features/calls/CallsFeed';
 import { callId } from '@/features/calls/callUtils';
+import { MessageComposer } from '@/features/calls/MessageComposer';
 import { MenuGroup, MenuRow } from '@/features/profile/MenuRow';
 
-/** T4.3 / T4.5 Admin calls feed: tap a call → Reply · Edit · Delete; header + → Post Call. */
+/**
+ * T4.3 / T4.5 Admin calls feed: tap a call → Reply · Edit · Delete.
+ * Bottom composer (as in the 1.19 app): + → Post Call form, text box → plain message to all users.
+ */
 export default function PostCallScreen() {
   return (
     <AdminOnly>
@@ -40,17 +46,8 @@ function AdminCalls() {
     },
   });
 
-  const headerExtra = useMemo(
-    () => (
-      <IconButton
-        icon="add"
-        accessibilityLabel="Post a call"
-        size={40}
-        onPress={() => router.push('/admin/call-form' as Href)}
-      />
-    ),
-    [],
-  );
+  // The drawer header sits above this screen; the keyboard offset must include it.
+  const headerHeight = useHeaderHeight();
 
   const go = (href: string) => {
     sheet.current?.dismiss();
@@ -60,14 +57,16 @@ function AdminCalls() {
 
   return (
     <>
-      <CallsFeed
-        admin
-        headerExtra={headerExtra}
-        onAdminAction={(c) => {
-          setSelected(c);
-          sheet.current?.present();
-        }}
-      />
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
+        <CallsFeed
+          admin
+          onAdminAction={(c) => {
+            setSelected(c);
+            sheet.current?.present();
+          }}
+          Footer={Composer}
+        />
+      </KeyboardAvoidingView>
       <Sheet ref={sheet} title={selected?.title ?? 'Call'}>
         <MenuGroup>
           <MenuRow
@@ -100,3 +99,11 @@ function AdminCalls() {
     </>
   );
 }
+
+function Composer({ scrollToLatest }: { scrollToLatest: () => void }) {
+  return <MessageComposer onSent={scrollToLatest} />;
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+});

@@ -371,6 +371,7 @@ amount    = base + gst                        // sent to create-order (₹)
 ### POST `/esign/initiate`: protect
 Body `{ name, phone }` (phone = 10 digits).
 → `200 { success: true, documentId, identifier /* = phone */, eSignName, eSignPhone }` and the user becomes `eSignStatus: pending`.
+**[CHANGED 2026-12-11]** Also returns `signingUrl` (Digio hosted page with an access token; the app appends `&redirect_url=`) and `accessTokenValidTill` (about 1 hour).
 → `200 { success: true, alreadySigned: true, message }` if already signed.
 Errors: `400` missing / invalid phone · `500 { message, details }` (Digio error).
 Signing method: **Aadhaar** e-sign, document expires in **10 days**. Each call creates a **new** Digio document.

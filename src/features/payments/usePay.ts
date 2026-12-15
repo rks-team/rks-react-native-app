@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { paymentApi } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import { toast } from '@/components/ui';
+import { PHONE_RE, profileMobile, tenDigitPhone } from '@/features/esign/esign';
 import type { Billing } from '@/features/purchase/billing';
 import type { Purchase } from '@/features/purchase/usePurchaseGate';
 import { openCheckout } from '@/services/razorpay';
@@ -58,16 +59,23 @@ export function usePay() {
           ? { callId: purchase.callId }
           : { planName: purchase.planName, duration: purchase.duration ?? 'monthly' };
 
+      // Google accounts have no profile mobile: send the one typed at checkout (or the e-sign
+      // phone) so the server saves it and checkout stops asking. Never replaces an existing one.
+      const contact = billing?.mobile || req.mobile || profileMobile(user);
+      const saveMobile = !PHONE_RE.test(tenDigitPhone(user.mobileNumber)) && PHONE_RE.test(contact);
+
       let order;
       try {
         order = await paymentApi.createOrder({
           ...target,
           ...(req.couponCode ? { couponCode: req.couponCode } : {}),
+          ...(saveMobile ? { mobileNumber: contact } : {}),
         });
       } catch (e) {
         toast.error(toApiError(e).message);
         return 'not-started';
       }
+      if (saveMobile) void useSessionStore.getState().refreshUser();
 
       const pending: PendingPayment = {
         userId: user._id,
@@ -100,7 +108,6 @@ export function usePay() {
           ? billing.companyName
           : `${billing.firstName} ${billing.lastName}`.trim()
         : user.name;
-      const contact = billing?.mobile || req.mobile || user.mobileNumber.replace(/\D/g, '').slice(-10);
       const result = await openCheckout({
         key: order.key_id,
         orderId: order.id,

@@ -1,14 +1,13 @@
 import { type DrawerContentComponentProps, DrawerContentScrollView } from 'expo-router/drawer';
-import * as Application from 'expo-application';
 import { type Href, router } from 'expo-router';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Icon, type IconName, Logo, SebiLine, SegmentedControl, Text } from '@/components/ui';
+import { Button, Icon, type IconName, Logo, SebiLine, Text } from '@/components/ui';
 import { useSignOut } from '@/features/auth/useSignOut';
 import { useLiveQuizEnabled, useWeeklyQuizVisible } from '@/store/featureVisibility';
 import { useSessionStore } from '@/store/sessionStore';
-import type { ThemePreference } from '@/store/themeStore';
 import { useTheme } from '@/theme';
 
 import { useDoubleBackToExit } from './useDoubleBackToExit';
@@ -57,13 +56,19 @@ function useDrawerItems(): Item[] {
 }
 
 export function DrawerContent(props: DrawerContentComponentProps) {
-  const { colors, spacing, radius, preference, setPreference } = useTheme();
+  const { colors, spacing, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const user = useSessionStore((s) => s.user);
   const items = useDrawerItems();
   const activeRoute = props.state.routes[props.state.index]?.name;
   const signOut = useSignOut();
-  useDoubleBackToExit();
+  const homeRoute = items[0]?.route;
+  const { navigation } = props;
+  const canGoBack = useCallback(() => navigation.canGoBack(), [navigation]);
+  const goHome = useCallback(() => {
+    if (homeRoute) navigation.navigate(homeRoute);
+  }, [navigation, homeRoute]);
+  useDoubleBackToExit(canGoBack, activeRoute !== homeRoute ? goHome : undefined);
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
@@ -140,29 +145,6 @@ export function DrawerContent(props: DrawerContentComponentProps) {
             <Text variant="bodyMedium">Sign Out</Text>
           </Pressable>
         ) : null}
-        <SegmentedControl<ThemePreference>
-          fullWidth
-          value={preference}
-          onChange={setPreference}
-          options={[
-            { value: 'system', label: 'Auto' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
-        />
-        {__DEV__ ? (
-          <View style={[styles.row, { gap: spacing.md }]}>
-            <Text variant="small" color="primary" onPress={() => router.push('/dev/gallery' as Href)}>
-              Gallery
-            </Text>
-            <Text variant="small" color="primary" onPress={() => router.push('/dev/setup' as Href)}>
-              Setup check
-            </Text>
-          </View>
-        ) : null}
-        <Text variant="small" color="muted">
-          Version {Application.nativeApplicationVersion ?? ''}
-        </Text>
         <SebiLine align="left" />
       </View>
       {signOut.dialog}
@@ -172,6 +154,5 @@ export function DrawerContent(props: DrawerContentComponentProps) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { flexDirection: 'row' },
   item: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
 });

@@ -7,6 +7,7 @@ import { authApi } from '@/api/endpoints';
 import { type ApiError, toApiError } from '@/api/errors';
 import { Button, PasswordInput, Text, TextInput, toast, useIsOffline } from '@/components/ui';
 import { AUTH_ROUTES, setRestoreCredentials, useAuthExit } from '@/features/auth/authFlow';
+import { GoogleSignInButton } from '@/features/auth/GoogleSignIn';
 import { AuthScaffold, FormNotice } from '@/features/auth/AuthScaffold';
 import {
   normaliseEmail,
@@ -28,7 +29,7 @@ type ErrorAction = 'signIn' | null;
 /** T3.1.3 (part 1) Create account (flows §4.2). */
 export default function SignUpScreen() {
   const { spacing } = useTheme();
-  const { close } = useAuthExit();
+  const { close, finish } = useAuthExit();
   const offline = useIsOffline();
   const emailRef = useRef<ComponentRef<typeof RNTextInput>>(null);
   const mobileRef = useRef<ComponentRef<typeof RNTextInput>>(null);
@@ -61,8 +62,7 @@ export default function SignUpScreen() {
       return;
     }
     if (err.status === 409 && msg.includes('google')) {
-      // B04: Google sign-in is not in the app yet (T3.1.5).
-      setFormError('This email signs in with Google. Google sign-in is coming to this app soon.');
+      setFormError('This email signs in with Google. Use Continue with Google below.');
       return;
     }
     if (err.status === 409) {
@@ -195,6 +195,15 @@ export default function SignUpScreen() {
             You are offline. Connect to the internet to create an account.
           </Text>
         ) : null}
+        <GoogleSignInButton
+          disabled={offline}
+          onSignedIn={(auth) => void finish(auth)}
+          onError={(message) => {
+            setErrors({});
+            setErrorAction(null);
+            setFormError(message);
+          }}
+        />
       </View>
 
       <View style={{ alignItems: 'center', gap: spacing.xxs }}>

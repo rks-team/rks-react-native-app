@@ -441,3 +441,21 @@ export interface UnlockedCallsReport {
     gstAmount: number;
   }[];
 }
+
+/** POST /esign/initiate */
+export type ESignInitiateResponse =
+  | { success: true; alreadySigned: true; message: string }
+  | {
+      success: true;
+      alreadySigned?: undefined;
+      documentId: string;
+      identifier: string;
+      /** Digio hosted signing page (with access token); the app adds `&redirect_url=`. */
+      signingUrl?: string;
+      accessTokenValidTill?: string | null;
+      eSignName: string;
+      eSignPhone: string;
+    };
+
+/** GET /esign/status */
+export type ESignStatusResponse = { signed: true } | { signed: false; status?: string };

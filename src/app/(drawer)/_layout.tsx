@@ -1,4 +1,5 @@
 import { Drawer } from 'expo-router/drawer';
+import { useWindowDimensions } from 'react-native';
 
 import { DrawerContent } from '@/components/navigation/DrawerContent';
 import { DrawerHeader } from '@/components/navigation/DrawerHeader';
@@ -10,17 +11,20 @@ import { useTheme } from '@/theme';
  */
 export default function DrawerLayout() {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
   return (
     <Drawer
       drawerContent={(props) => <DrawerContent {...props} />}
-      backBehavior="none"
+      // Back returns to the previous side-bar screen (client request 2026-12-11).
+      backBehavior="history"
       screenOptions={{
         header: (props) => <DrawerHeader {...props} />,
         drawerType: 'front',
         drawerStyle: { backgroundColor: colors.background, width: 300 },
         overlayColor: colors.overlay,
         sceneStyle: { backgroundColor: colors.background },
-        swipeEdgeWidth: 32,
+        // Swipe right from anywhere on the screen opens the side bar (client request 2026-12-11).
+        swipeEdgeWidth: width,
       }}
     >
       <Drawer.Screen name="index" options={{ title: 'Home' }} />

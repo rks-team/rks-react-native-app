@@ -40,7 +40,7 @@ Same structure as the old app (client decision). Plan management stays inside Ad
 
 ### 1.3 Stack screens (pushed on top of drawer screens)
 
-Call Details · Subscribe · Checkout result · E-Sign · Membership Chat · My Memberships · Change Email · Change Phone · Change Password · Delete Account · Support · Annexure A/B/C · Audit Report · Document viewer · Admin: Post/Edit Call, Create/Edit Plan, Plan Chat, User Status, User detail, Unlocked Calls Report.
+Call Details · Subscribe · Checkout result · E-Sign · Membership Chat · My Memberships · Change Email · Change Phone · Change Password · Delete Account · Support · Document viewer · Admin: Post/Edit Call, Create/Edit Plan, Plan Chat, User Status, User detail, Unlocked Calls Report.
 
 ---
 
@@ -131,7 +131,7 @@ Forgot: Email → [Send Code] → [API] POST /auth/forgot-password → always "I
 ```
 **[Redesign]** One continuous flow (email → code + new password on one screen) instead of separate dialogs.
 
-### 4.5 Continue with Google ⛔ B04
+### 4.5 Continue with Google
 
 ```
 [Continue with Google] → native Google account picker → ID token (web client ID audience)
@@ -176,7 +176,7 @@ Sections, in order (brand layout):
 5. **Market Setup** cards (old content).
 6. **Plan groups**: Cash Super Premium Group, Option Group, Nifty & BankNifty → Plans.
 7. **Follow**: social links (LinkedIn, X, Facebook, YouTube, Instagram) → in-app browser.
-8. **Footer**: SEBI reg + BSE RA numbers, links to Annexures / Audit Report / Support.
+8. **Footer**: SEBI reg + BSE RA numbers, link to Support. (Annexures and Audit Report removed from the app, client decision 2026-12-11.)
 
 The update banner (§16) sits above the hero when needed.
 
@@ -336,7 +336,7 @@ Entry: step 2 of Investor verification (§7.2)
  → [API] POST /esign/initiate { name, phone }
    ⟂ alreadySigned → refresh /auth/me → Done
    ⟂ 400/500 → inline error, stay
- → (modal) Digio hosted page in WebView (URL built from documentId + identifier + redirect_url; env from config)
+ → (modal) Digio hosted page in WebView (backend returns signingUrl with an access token and picks sandbox/production; app adds redirect_url)
    header: "Secure signing by Digio" + [Close]
  → WebView reaches redirect_url OR user taps Close
  → "Confirming your signature…" → [API] GET /esign/status, then poll every 3s up to 30s
@@ -443,7 +443,7 @@ Header: name · email · mobile · role tag (ADMIN)
 Verification: "Verified" ✓ or "Complete verification" → §7.2 (users only)
 Account:   My Memberships (users) · Change Email* · Change Phone* · Change Password*
 Settings:  Appearance (System / Light / Dark) · Notifications (open system settings if denied)
-Support:   Contact & Support · Annexure A · Annexure B · Annexure C · Audit Report
+Support:   Contact & Support
 Danger:    Sign Out · Delete Account (users only)
 Footer:    App version {version} ({build}) · SEBI line
 * Google accounts: Change Password hidden; Change Email hidden (the email is their Google sign-in); Change Phone confirms with an emailed code instead of a password (B19)
@@ -477,8 +477,7 @@ Three-option selector, applied instantly and stored in AsyncStorage. "System" fo
 ### 11.4 Support and legal
 
 - Contact & Support: email / phone (from the old Contact page; confirm, B10), social links, address if applicable.
-- Annexure A/B/C, Audit Report: static, readable typography (mono labels for section numbers), selectable text.
-  Audit Report "Request report" → opens the mail composer (`mailto:`) with a prefilled subject.
+- Annexure A/B/C and Audit Report: removed from the app (client decision 2026-12-11).
 
 ---
 

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { callsApi, queryKeys } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import type { DailyCall } from '@/api/types';
+import { useBlockScreenCapture } from '@/lib/screenCapture';
 import {
   Badge,
   Button,
@@ -40,6 +41,7 @@ import { useTheme } from '@/theme';
  */
 export default function CallDetailsScreen() {
   const { id = '', unlock } = useLocalSearchParams<{ id: string; unlock?: string }>();
+  useBlockScreenCapture('call-details');
   const { spacing } = useTheme();
   const queryClient = useQueryClient();
   const call = useQuery({ queryKey: queryKeys.call(id), queryFn: () => callsApi.get(id), enabled: !!id });

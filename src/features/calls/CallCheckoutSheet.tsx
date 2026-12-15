@@ -7,6 +7,7 @@ import { paymentApi, queryKeys } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
 import type { Quote } from '@/api/types';
 import { Button, Divider, InfoRow, Pill, Sheet, Skeleton, Text, TextInput } from '@/components/ui';
+import { profileMobile } from '@/features/esign/esign';
 import { useWinnerCoupon } from '@/features/purchase/useWinnerCoupon';
 import { formatRupees } from '@/lib/format';
 import { useUser } from '@/store/sessionStore';
@@ -34,7 +35,7 @@ export const CallCheckoutSheet = forwardRef<BottomSheetModal, Props>(function Ca
 ) {
   const { spacing } = useTheme();
   const user = useUser();
-  const needsMobile = !(user?.mobileNumber ?? '').replace(/\D/g, '');
+  const needsMobile = !profileMobile(user);
   const [mobile, setMobile] = useState('');
   const [mobileError, setMobileError] = useState<string | undefined>();
   const winner = useWinnerCoupon('call');

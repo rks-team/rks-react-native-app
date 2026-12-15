@@ -1,4 +1,5 @@
 import type { Me } from '@/api/types';
+import { profileMobile } from '@/features/esign/esign';
 
 /**
  * Billing details on the Subscribe screen (flows §7.3). Sent with verify-payment (T3.5) and
@@ -72,7 +73,7 @@ function matchState(raw: string | undefined): string {
 
 export function billingFromProfile(user: Me | null): Billing {
   const [first = '', ...rest] = (user?.name ?? '').trim().split(/\s+/);
-  const mobile = (user?.mobileNumber ?? '').replace(/\D/g, '').slice(-10);
+  const mobile = profileMobile(user);
   return {
     isBusiness: false,
     firstName: first,

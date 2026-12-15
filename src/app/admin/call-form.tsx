@@ -139,7 +139,15 @@ function CallForm() {
   }
 
   const heading =
-    mode === 'edit' ? (isMessage ? 'Edit Reply' : 'Edit Call') : mode === 'reply' ? 'Reply' : 'Post Call';
+    mode === 'edit'
+      ? isMessage
+        ? editing?.replyTo
+          ? 'Edit Reply'
+          : 'Edit Message'
+        : 'Edit Call'
+      : mode === 'reply'
+        ? 'Reply'
+        : 'Post Call';
   if (params.id && !editing) {
     return (
       <Screen edges={['bottom']} header={<Header title={heading} back />}>

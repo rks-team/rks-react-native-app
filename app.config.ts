@@ -6,6 +6,11 @@ import { ConfigContext, ExpoConfig } from 'expo/config';
  * All variants use the same store identity (com.nxt.rks) because Firebase, Google sign-in and
  * the Play listing are tied to it. See RKS_APP_BUILD_GUIDE.md §15.
  */
+const GOOGLE_IOS_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '').trim();
+const GOOGLE_IOS_URL_SCHEME = GOOGLE_IOS_CLIENT_ID
+  ? `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.replace('.apps.googleusercontent.com', '')}`
+  : '';
+
 const APP_ENV = (process.env.EXPO_PUBLIC_APP_ENV ?? 'development') as
   'development' | 'preview' | 'production';
 const IS_PROD = APP_ENV === 'production';
@@ -19,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_PROD ? 'RKS' : `RKS (${APP_ENV})`,
   slug: 'rks',
   scheme: 'rks',
-  version: '2.0.0',
+  version: '1.21', // versionName; old Capacitor app is 1.19, 1.20 = build 21
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   // Generated from the brand logo by `npm run generate:icons` (T1.2.11).
@@ -33,7 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.nxt.rks',
     // Firebase (FCM) config from the existing Firebase project; git-ignored, provide it as an EAS file secret.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
-    versionCode: 21, // old Capacitor app is 1.19 (build 20)
+    versionCode: 22, // old Capacitor app is 1.19 (build 20); 1.20 = 21. Bump by hand for every Play upload.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
@@ -76,6 +81,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['ios', 'android'],
   plugins: [
     'expo-router',
+    // T3.1.5 Google sign-in (B04). iOS needs the reversed iOS client ID as a URL scheme.
+    GOOGLE_IOS_URL_SCHEME
+      ? ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]
+      : '@react-native-google-signin/google-signin',
     [
       'expo-notifications',
       {
@@ -119,7 +128,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
     reactCompiler: true,
   },
+  owner: 'rajesh2609',
   extra: {
     appEnv: APP_ENV,
+    // EAS project (expo.dev/@rajesh2609/rks), created 2026-12-14
+    eas: { projectId: '3a15cfa0-4536-4bfa-878d-f9fc94ca71ae' },
   },
 });

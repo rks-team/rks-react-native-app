@@ -56,11 +56,14 @@ export function CallsFeed({
   admin = false,
   onAdminAction,
   headerExtra,
+  Footer,
 }: {
   /** Admin feed (T4.3): admin endpoint, stats on each call, tap opens `onAdminAction`. */
   admin?: boolean;
   onAdminAction?: (call: DailyCall) => void;
   headerExtra?: React.ReactNode;
+  /** Drawn under the feed (not while searching), e.g. the admin message composer. */
+  Footer?: React.ComponentType<{ scrollToLatest: () => void }>;
 } = {}) {
   const { colors, radius, spacing } = useTheme();
   const navigation = useNavigation();
@@ -186,121 +189,136 @@ export function CallsFeed({
     });
   }, [navigation, searchOpen, headerExtra]);
 
-  if (searchOpen) {
-    return (
-      <CallSearch
-        admin={admin}
-        onPick={(id) => {
-          setSearchOpen(false);
-          void jumpTo(id);
-        }}
-      />
-    );
-  }
+  const body = renderBody();
+  if (!Footer) return body;
+  return (
+    <View style={styles.flex}>
+      <View style={styles.flex}>{body}</View>
+      {searchOpen ? null : <Footer scrollToLatest={scrollToLatest} />}
+    </View>
+  );
 
-  if (feed.isPending) {
+  function renderBody() {
+    if (searchOpen) {
+      return (
+        <CallSearch
+          admin={admin}
+          onPick={(id) => {
+            setSearchOpen(false);
+            void jumpTo(id);
+          }}
+        />
+      );
+    }
+
+    if (feed.isPending) {
+      return (
+        <View style={{ padding: spacing.screen, gap: spacing.md }}>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </View>
+      );
+    }
+    if (feed.isError && !feed.data) {
+      return <ErrorState onAction={() => void feed.refetch()} />;
+    }
+    if (items.length === 0) {
+      return (
+        <EmptyState
+          icon="pulse-outline"
+          title="No calls yet"
+          message={
+            admin ? 'Calls you post appear here.' : 'New calls appear here as soon as they are posted.'
+          }
+          actionLabel="Refresh"
+          onAction={() => void feed.refetch()}
+        />
+      );
+    }
+
     return (
-      <View style={{ padding: spacing.screen, gap: spacing.md }}>
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
+      <View style={styles.flex}>
+        <FlatList
+          ref={listRef}
+          inverted
+          data={items}
+          keyExtractor={callId}
+          contentContainerStyle={{ padding: spacing.screen, gap: spacing.sm }}
+          refreshing={pulling}
+          onRefresh={() => void onPullRefresh()}
+          onScroll={onScroll}
+          scrollEventThrottle={64}
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
+          }}
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+            setTimeout(
+              () => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }),
+              120,
+            );
+          }}
+          // Inverted: the footer is drawn at the top (oldest end).
+          ListFooterComponent={
+            feed.isFetchingNextPage ? (
+              <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
+            ) : !feed.hasNextPage ? (
+              <Text variant="small" color="muted" align="center" style={{ marginVertical: spacing.md }}>
+                This is the beginning of the calls.
+              </Text>
+            ) : undefined
+          }
+          renderItem={({ item, index }) => {
+            const older = items[index + 1];
+            const showDay = older
+              ? dayKey(older.publishedAt) !== dayKey(item.publishedAt)
+              : !feed.hasNextPage;
+            return (
+              <View>
+                {showDay ? <DaySeparator date={item.publishedAt} /> : null}
+                <CallBubble
+                  call={item}
+                  highlighted={highlightId === callId(item)}
+                  onOpen={openCall}
+                  onUnlock={unlockCall}
+                  onJump={(id) => void jumpTo(id)}
+                />
+              </View>
+            );
+          }}
+        />
+
+        {awayFromLatest ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hasUnseenNew ? 'New calls. Jump to latest.' : 'Jump to latest'}
+            onPress={scrollToLatest}
+            style={[
+              styles.fab,
+              {
+                right: spacing.screen,
+                bottom: spacing.lg,
+                backgroundColor: colors.buttonPrimaryBg,
+                borderRadius: radius.pill,
+                paddingHorizontal: hasUnseenNew ? spacing.md : 0,
+                width: hasUnseenNew ? undefined : 44,
+                gap: spacing.xs,
+              },
+            ]}
+          >
+            {hasUnseenNew ? (
+              <Text variant="button" style={{ color: colors.buttonPrimaryText }}>
+                New calls
+              </Text>
+            ) : null}
+            <Icon name="arrow-down" size={20} rawColor={colors.buttonPrimaryText} />
+          </Pressable>
+        ) : null}
       </View>
     );
   }
-  if (feed.isError && !feed.data) {
-    return <ErrorState onAction={() => void feed.refetch()} />;
-  }
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon="pulse-outline"
-        title="No calls yet"
-        message={admin ? 'Calls you post appear here.' : 'New calls appear here as soon as they are posted.'}
-        actionLabel="Refresh"
-        onAction={() => void feed.refetch()}
-      />
-    );
-  }
-
-  return (
-    <View style={styles.flex}>
-      <FlatList
-        ref={listRef}
-        inverted
-        data={items}
-        keyExtractor={callId}
-        contentContainerStyle={{ padding: spacing.screen, gap: spacing.sm }}
-        refreshing={pulling}
-        onRefresh={() => void onPullRefresh()}
-        onScroll={onScroll}
-        scrollEventThrottle={64}
-        onEndReachedThreshold={0.4}
-        onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
-        }}
-        onScrollToIndexFailed={(info) => {
-          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
-          setTimeout(
-            () => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }),
-            120,
-          );
-        }}
-        // Inverted: the footer is drawn at the top (oldest end).
-        ListFooterComponent={
-          feed.isFetchingNextPage ? (
-            <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
-          ) : !feed.hasNextPage ? (
-            <Text variant="small" color="muted" align="center" style={{ marginVertical: spacing.md }}>
-              This is the beginning of the calls.
-            </Text>
-          ) : undefined
-        }
-        renderItem={({ item, index }) => {
-          const older = items[index + 1];
-          const showDay = older ? dayKey(older.publishedAt) !== dayKey(item.publishedAt) : !feed.hasNextPage;
-          return (
-            <View>
-              {showDay ? <DaySeparator date={item.publishedAt} /> : null}
-              <CallBubble
-                call={item}
-                highlighted={highlightId === callId(item)}
-                onOpen={openCall}
-                onUnlock={unlockCall}
-                onJump={(id) => void jumpTo(id)}
-              />
-            </View>
-          );
-        }}
-      />
-
-      {awayFromLatest ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasUnseenNew ? 'New calls. Jump to latest.' : 'Jump to latest'}
-          onPress={scrollToLatest}
-          style={[
-            styles.fab,
-            {
-              right: spacing.screen,
-              bottom: spacing.lg,
-              backgroundColor: colors.buttonPrimaryBg,
-              borderRadius: radius.pill,
-              paddingHorizontal: hasUnseenNew ? spacing.md : 0,
-              width: hasUnseenNew ? undefined : 44,
-              gap: spacing.xs,
-            },
-          ]}
-        >
-          {hasUnseenNew ? (
-            <Text variant="button" style={{ color: colors.buttonPrimaryText }}>
-              New calls
-            </Text>
-          ) : null}
-          <Icon name="arrow-down" size={20} rawColor={colors.buttonPrimaryText} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
 }
 
 /** Search mode: debounced 400 ms, up to 50 results; tap jumps to the call in the feed. */

@@ -522,6 +522,13 @@ function Results({ quiz, attempt }: { quiz: VideoQuiz; attempt: VideoQuizAttempt
           <Text style={styles.flex}>This week’s winner is {w.name}.</Text>
         </Card>
       ) : null}
+      {/* The server names no winner when no attempt had a correct answer. */}
+      {!w ? (
+        <Card style={[styles.row, { gap: spacing.sm }]}>
+          <Icon name="trophy-outline" size={22} color="muted" />
+          <Text style={styles.flex}>No winner this week. Nobody answered a question correctly.</Text>
+        </Card>
+      ) : null}
 
       {quiz.leaderboard?.length ? (
         <Card style={{ gap: spacing.xs }}>

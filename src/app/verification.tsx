@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { type Href, router, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type Href, router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { authApi } from '@/api/endpoints';
@@ -9,6 +9,7 @@ import {
   Badge,
   Button,
   Card,
+  DatePickerField,
   Header,
   Heading,
   Icon,
@@ -17,10 +18,19 @@ import {
   SebiLine,
   Text,
   TextInput,
+  toast,
   useIsOffline,
 } from '@/components/ui';
 import { AUTH_ROUTES } from '@/features/auth/authFlow';
 import { FormNotice } from '@/features/auth/AuthScaffold';
+import {
+  checkSigned,
+  esignPrefill,
+  initiateErrorMessage,
+  openSigning,
+  PHONE_RE,
+  startSigning,
+} from '@/features/esign/esign';
 import { verificationStatus } from '@/features/purchase/usePurchaseGate';
 import { clearPendingAction } from '@/store/pendingAction';
 import { useSessionStore, useUser } from '@/store/sessionStore';
@@ -29,13 +39,6 @@ import { useTheme } from '@/theme';
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 /** "DDMMYYYY" digits → "DD/MM/YYYY" while typing. */
-function maskDob(input: string): string {
-  const d = input.replace(/\D/g, '').slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
-
 /** "DD/MM/YYYY" → "YYYY-MM-DD", or an error message. */
 export function parseDob(value: string, today: Date = new Date()): { iso?: string; error?: string } {
   const m = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
@@ -54,8 +57,9 @@ export function parseDob(value: string, today: Date = new Date()): { iso?: strin
 
 /**
  * T3.3.4 One-time investor verification (flows §7.2): Step 1 PAN + date of birth
- * (`PUT /auth/update-kyc`), Step 2 the e-sign agreement (T3.6, ⛔ B03).
- * Completed steps are skipped. Finishing returns to the purchase, which resumes on its own;
+ * (`PUT /auth/update-kyc`), Step 2 the e-sign agreement (T3.6, Digio hosted page in `/esign`).
+ * Completed steps are skipped. Once verified the screen closes by itself (toast) and the purchase
+ * underneath resumes on its own;
  * leaving early cancels that purchase.
  */
 export default function VerificationScreen() {
@@ -64,10 +68,16 @@ export default function VerificationScreen() {
   const signedIn = useSessionStore((s) => s.status === 'authenticated');
   const { kyc, esign, verified } = verificationStatus(user);
 
-  // Refresh once on open (e-sign may have completed elsewhere).
-  useEffect(() => {
-    void useSessionStore.getState().refreshUser();
-  }, []);
+  // On open and whenever the screen is back in front (e.g. after Digio's page): refresh the
+  // user, and if a signature is pending ask the server to check it with Digio.
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        const me = await useSessionStore.getState().refreshUser();
+        if (me?.eSignStatus === 'pending') await checkSigned();
+      })();
+    }, []),
+  );
 
   // Leaving before finishing cancels the purchase that sent the user here. This runs on
   // `beforeRemove`, i.e. before the screen underneath is focused again, so it can't restart
@@ -84,6 +94,19 @@ export default function VerificationScreen() {
     [navigation],
   );
 
+  // Verified → close at once (client request 2026-12-15, no "You're verified" card). Going back
+  // puts the purchase screen in front again, and it resumes the pending purchase on its own.
+  // Only while in front: under the e-sign page, that page closes first (it may run its own back).
+  const focused = useIsFocused();
+  const closed = useRef(false);
+  useEffect(() => {
+    if (!verified || !focused || closed.current) return;
+    closed.current = true;
+    toast.success('You’re verified.');
+    if (router.canGoBack()) router.back();
+    else router.replace('/' as Href);
+  }, [verified, focused]);
+
   if (!signedIn) {
     return (
       <Screen edges={['bottom']} header={<Header title="Verification" back />}>
@@ -99,9 +122,7 @@ export default function VerificationScreen() {
       header={<Header title="Verification" back />}
       contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxxl }}
     >
-      {verified ? (
-        <Done />
-      ) : (
+      {verified ? null : (
         <>
           <View style={{ gap: spacing.xs }}>
             <Label>{kyc ? 'Step 2 of 2' : 'Step 1 of 2'}</Label>
@@ -225,20 +246,14 @@ function KycForm() {
         maxLength={10}
         leftIcon="card-outline"
       />
-      <TextInput
+      <DatePickerField
         label="Date of birth"
         value={dob}
-        onChangeText={(t) => {
-          setDob(maskDob(t));
+        onChange={(v) => {
+          setDob(v);
           if (errors.dob) setErrors((e) => ({ ...e, dob: undefined }));
         }}
         error={errors.dob}
-        placeholder="DD/MM/YYYY"
-        keyboardType="number-pad"
-        maxLength={10}
-        leftIcon="calendar-outline"
-        returnKeyType="done"
-        onSubmitEditing={submit}
       />
       {formError ? <FormNotice message={formError} /> : null}
       <Button
@@ -258,53 +273,87 @@ function KycForm() {
 
 function ESignStep({ pending }: { pending: boolean }) {
   const { spacing } = useTheme();
-  const [checking, setChecking] = useState(false);
+  const offline = useIsOffline();
+  const user = useUser();
+  const prefill = esignPrefill(user);
+  const [name, setName] = useState(prefill.name);
+  const [phone, setPhone] = useState(prefill.phone);
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  async function submit() {
+    if (starting) return;
+    const body = { name: name.trim().replace(/\s+/g, ' '), phone };
+    const next = {
+      name: body.name.length < 2 ? 'Enter your name as on Aadhaar.' : undefined,
+      phone: PHONE_RE.test(phone) ? undefined : 'Enter the 10-digit mobile number linked to your Aadhaar.',
+    };
+    setErrors(next);
+    setFormError(null);
+    if (next.name || next.phone) return;
+    setStarting(true);
+    try {
+      const url = await startSigning(body);
+      if (url) openSigning(url, body);
+    } catch (e) {
+      setFormError(initiateErrorMessage(e));
+    } finally {
+      setStarting(false);
+    }
+  }
+
   return (
     <Card style={{ gap: spacing.md }}>
-      <Text>
-        Sign the RKS investor agreement electronically with Aadhaar e-sign (Digio). Your name and details are
-        filled in for you.
+      <Text color="muted">
+        A one-time agreement SEBI requires before your first purchase. You sign it with an Aadhaar OTP on
+        Digio’s secure page. It takes about two minutes.
       </Text>
       {pending ? (
-        <FormNotice tone="info" message="We are waiting for your signature to be confirmed." />
+        <FormNotice
+          tone="info"
+          message="Your last signing was not completed. Check the details and sign again."
+        />
       ) : null}
-      {/* T3.6.2 opens the Digio WebView here (blocked on B03: sandbox access). */}
-      <Button title="Sign Agreement" arrow fullWidth disabled />
-      <Text variant="small" color="muted" align="center">
-        In-app e-sign is not available yet.
-      </Text>
-      <Button
-        title="Check Status"
-        variant="secondary"
-        fullWidth
-        loading={checking}
-        onPress={async () => {
-          setChecking(true);
-          await useSessionStore.getState().refreshUser();
-          setChecking(false);
+      <TextInput
+        label="Name"
+        value={name}
+        onChangeText={(t) => {
+          setName(t);
+          if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
         }}
+        error={errors.name}
+        autoCapitalize="words"
+        autoComplete="name"
+        leftIcon="person-outline"
       />
-    </Card>
-  );
-}
-
-function Done() {
-  const { spacing } = useTheme();
-  return (
-    <Card style={{ gap: spacing.md, alignItems: 'center' }}>
-      <Icon name="checkmark-circle" size={48} color="success" />
-      <Heading variant="section" align="center">
-        You’re verified
-      </Heading>
-      <Text color="muted" align="center">
-        You won’t need to do this again.
-      </Text>
+      <TextInput
+        label="Mobile linked to Aadhaar"
+        value={phone}
+        onChangeText={(t) => {
+          setPhone(t.replace(/\D/g, '').slice(0, 10));
+          if (errors.phone) setErrors((e) => ({ ...e, phone: undefined }));
+        }}
+        error={errors.phone}
+        placeholder="10-digit mobile number"
+        keyboardType="number-pad"
+        maxLength={10}
+        leftIcon="call-outline"
+        returnKeyType="done"
+        onSubmitEditing={() => void submit()}
+      />
+      {formError ? <FormNotice message={formError} /> : null}
       <Button
-        title="Continue"
+        title="Continue to Sign"
         arrow
         fullWidth
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+        loading={starting}
+        disabled={offline}
+        onPress={() => void submit()}
       />
+      <Text variant="small" color="muted">
+        The Aadhaar OTP is sent to this number by UIDAI. RKS never sees your Aadhaar number.
+      </Text>
     </Card>
   );
 }

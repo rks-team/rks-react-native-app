@@ -11,6 +11,8 @@ import type {
   ChatMessage,
   DailyCall,
   DashboardData,
+  ESignInitiateResponse,
+  ESignStatusResponse,
   LandingData,
   LaunchPopup,
   Me,
@@ -71,6 +73,13 @@ export const authApi = {
     api.post<AuthResponse & MessageResponse>('/auth/delete-account/cancel', body),
 };
 
+/** E-sign (Digio). docs/api-contract.md §8; signingUrl added 2026-12-11 (docs/backend-changes.md). */
+export const esignApi = {
+  initiate: (body: { name: string; phone: string }) =>
+    api.post<ESignInitiateResponse>('/esign/initiate', body),
+  status: () => api.get<ESignStatusResponse>('/esign/status'),
+};
+
 export const homeApi = {
   landing: () => api.get<LandingData>('/landing'),
   dashboard: () => api.get<DashboardData>('/dashboard'),
@@ -91,8 +100,13 @@ export const paymentApi = {
   ) => api.post<{ success: boolean; quote: Quote }>('/payment/quote', body).then((r) => r.quote),
   /** No amount is sent: the server prices the order (B01). */
   createOrder: (
-    body:
-      { callId: string; couponCode?: string } | { planName: string; duration: string; couponCode?: string },
+    body: (
+      | { callId: string; couponCode?: string }
+      | { planName: string; duration: string; couponCode?: string }
+    ) & {
+      /** Saved to the profile only when it has no mobile number. */
+      mobileNumber?: string;
+    },
   ) => api.post<RazorpayOrder>('/payment/create-order', body),
   /** Idempotent: a repeated call for the same order returns success again. */
   verify: (body: VerifyPaymentBody) =>

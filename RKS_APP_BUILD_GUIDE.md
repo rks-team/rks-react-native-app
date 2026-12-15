@@ -673,7 +673,7 @@ Backend gap: webhook authenticity is not verified (B02).
 - Config via `app.config.ts` + EAS environment variables (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SOCKET_URL`, `EXPO_PUBLIC_RAZORPAY_KEY_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_DIGIO_ENV`).
 - **No secrets in the app** (Razorpay secret, Digio credentials, Firebase admin key stay on the backend). Public keys only.
 - Android cleartext HTTP is allowed **only** in `development` (the old app allowed it in production).
-- App identity: `com.nxt.rks` (Android package and iOS bundle ID; confirm iOS in B06), name "RKS", version starts at **2.0.0**, Android versionCode **21+** (proposal; confirm).
+- App identity: `com.nxt.rks` (Android package and iOS bundle ID; confirm iOS in B06), name "RKS", version **1.20**, Android versionCode **21** (decided 2026-12-14).
 
 ---
 
@@ -713,21 +713,21 @@ Tasks that depend on these are marked `⛔ BLOCKED (Bxx)` in the task list. Work
 |---|---|---|---|---|
 | **B01** | **Prices are set by the device** (critical, see 18.1) ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend change: compute the amount server-side (plan × duration, coupon, GST) and/or a quote endpoint; reject mismatched amounts | Claude (backend, after client approval) | Release of all purchase flows |
 | B02 | Digio webhook not verified ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: verify the Digio webhook signature / allow-list | Claude (backend, after client approval) | E-sign release |
-| B03 | Digio setup | Sandbox credentials, confirmation of the hosted signing URL + `redirect_url` support, backend env switch for sandbox | Client / Digio account owner | E-sign testing |
-| B04 | Google sign-in IDs | OAuth client IDs: Web (exists in old `.env`), **Android** (needs SHA-1 of the debug, upload **and** Play App Signing keys), **iOS** client ID | Developer with Google Cloud access | Google login |
+| B03 | Digio setup ✅ **Resolved 2026-12-11**: sandbox creds in `rks-test.env`; client signed with a real Aadhaar OTP in the sandbox  | | |
+| B04 | Google sign-in ✅ **Resolved 2026-12-11** (Android): Web, iOS and Android clients exist for `com.nxt.rks` (Play signing `C3:E2…`, a client for `1F:18…`, debug `5E:8F…`). **Note 2026-12-14:** the real Play upload key is `RKS.jks` (alias `key0`, SHA-1 `0A:54:0B:E6…`, confirmed in Play Console and stored in EAS), not `1F:18…`. Play-installed builds are re-signed with `C3:E2…`, so Google sign-in works there; an APK signed with `RKS.jks` and installed directly would need an OAuth client for `0A:54…`. **Before release:** complete Branding and publish the consent screen (now Testing, test users only) | | | |
 | B05 | Firebase iOS + APNs | Register the iOS app in Firebase → `GoogleService-Info.plist`; APNs auth key (.p8) uploaded to Firebase; confirm `google-services.json` matches `com.nxt.rks` | Developer with Firebase + Apple access | iOS push |
 | B06 | Apple account | Apple Developer team access (or EAS credentials), bundle ID confirmation, App Store Connect record, **reason for the previous rejection** | Client | iOS builds and submission |
-| B07 | Google Play | Play Console access, `RKS.jks` passwords + key alias, whether Play App Signing is enabled (upload key vs app signing key) | Client | Android release |
-| B08 | Brand assets | Vector logo (SVG), white logo for dark mode, high-res founder portrait, any approved photos | Client / designer | Landing hero, dark-mode logo, splash polish |
-| B09 | Design approvals | Approve dark-theme palette, spacing scale, mobile type scale, styles for plans/FAQ/footer (brandbook says "still needed") | Client | Phase 1 sign-off |
-| B10 | Legal content | Confirm Annexure A/B/C, Audit Report and support contact text are current; provide updated copy if not | Client / compliance | Legal screens |
+| B07 | Google Play | Play Console access, `RKS.jks` passwords + key alias, whether Play App Signing is enabled (upload key vs app signing key) | Client | Android release · **Client will handle Play Console/signing themselves (2026-12-11)** |
+| B08 | Brand assets ✅ **Closed 2026-12-11**: client decision, keep the one light PNG logo; no vector or dark logo | | | |
+| B09 | Design sign-off ✅ **Approved 2026-12-11** by the client | | | |
+| B10 | Legal content ✅ **Closed 2026-12-11**: Annexures and Audit Report removed from the app | | | |
 | B11 | Apple App Review risks | Decisions on: (a) **Sign in with Apple** (needed when Google sign-in is offered, guideline 4.8); (b) **in-app account deletion for Google accounts** (5.1.1(v)); (c) whether selling memberships/call unlocks via Razorpay is acceptable on iOS or needs In-App Purchase (3.1.1). Each may need backend work | Client + backend developer | iOS approval |
 | B12 | Push token cleanup ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend endpoint to remove an FCM token on logout (otherwise logged-out devices keep getting pushes) | Claude (backend, after client approval) | Logout completeness |
 | B13 | Version config | Bump `LATEST_APP_VERSION` / `LATEST_APP_VERSION_CODE` on the backend at release | Backend / ops | Update banner |
 | B14 | Production keys | Razorpay **live** key, production API/socket URLs, production Digio | Client | Production build |
 | B15 | Test accounts | One user and one admin test account on the test backend; test data (plans, calls, a live quiz) | Claude (backend, after client approval) | Phase 3+ testing |
 | B16 | Crash reporting | Yes/no for Sentry (or Firebase Crashlytics) | Client | Phase 6 |
-| B17 | Screenshot protection | Should paid call details block screenshots / screen recording? | Client | Phase 3.3 polish |
+| B17 | Screenshot protection ✅ **Decided 2026-12-11**: yes, on Daily Calls, Call Details and Membership Chat (done, T3.3.6) | | | |
 | B18 | Signup OTP gaps ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: a **resend OTP** endpoint; let an unverified email sign up again; make login reject unverified accounts (today it doesn't check `isVerified`) | Claude (backend, after client approval) | T3.1.3 resend; signup recovery |
 | B19 | Google accounts can't change email/phone ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: `change-email` / `change-phone` require a password and return 500 for Google accounts. Needs an OTP- or session-based path | Claude (backend, after client approval) | T3.8.2 for Google users (hidden until fixed) |
 
@@ -769,7 +769,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] TB.6 (2026-12-09) Escape search regex; protect fields on call edit
 - [ ] TB.7 Client tests every change locally (steps in `docs/backend-changes.md`) and commits
 - [ ] TB.8 Deploy to the test server, then production (before the new app's purchase flows go live)
-- [ ] TB.9 Decide the "Not changed" items in `docs/backend-changes.md` (public coupon codes, push copy, Google account deletion, plan rename)
+- [x] TB.9 Decide the "Not changed" items in `docs/backend-changes.md` (public coupon codes, push copy, Google account deletion, plan rename)
 
 ### Phase 0: Specification and project setup (≈3 days)
 
@@ -788,7 +788,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T0.3.1 (2026-12-09) Create the Expo app (TypeScript, Expo Router) in `rks_react_native_project`
 - [x] T0.3.2 (2026-12-09) ESLint + Prettier + strict TS + path aliases + folder structure from Section 5
 - [x] T0.3.3 (2026-12-09) `app.config.ts` with environments; `eas.json` profiles (development / preview / production)
-- [x] T0.3.4 (2026-12-09) Set package/bundle ID `com.nxt.rks`, app name, version 2.0.0, versionCode 21
+- [x] T0.3.4 (2026-12-09) Set package/bundle ID `com.nxt.rks`, app name, version 1.20 (was 2.0.0 until 2026-12-14), versionCode 21
 - [x] T0.3.5 (2026-12-09) First development build installed on Android (emulator, API 37; physical phone pending)
 - [ ] T0.3.6 First development build on an iOS device ⛔ BLOCKED (B06)
 - [x] T0.3.7 (2026-12-09) Git repository initialised, `.gitignore` (no secrets, no keystores)
@@ -812,10 +812,10 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T1.2.6 (2026-12-09) Screen container (safe area), Header with back, Tab bar
 - [x] T1.2.7 (2026-12-09) Skeleton, Empty state, Error state, Offline banner
 - [x] T1.2.8 (2026-12-09) Brand pieces: Arch, Credentials ticker, SEBI line, logo component (light/dark)
-- [ ] T1.2.9 Dark-mode logo ⛔ BLOCKED (B08)
+- [x] T1.2.9 (2026-12-11) Dark-mode logo: not needed (client decision). One light PNG logo everywhere; on a white plate in dark mode
 - [x] T1.2.10 (2026-12-09) Component gallery screen (dev only, `/dev/gallery`) to review every component in both themes
 - [x] T1.2.11 (2026-12-09) App icon (adaptive + monochrome) + light/dark splash from `RKS Logo 1024.png` (`npm run generate:icons`; redo with the vector logo, B08)
-- [ ] T1.2.12 Client approval of the component gallery ⛔ BLOCKED (B09)
+- [x] T1.2.12 (2026-12-11) Design sign-off on the component gallery: approved by the client
 
 ### Phase 2: Core plumbing (≈4 days)
 
@@ -828,6 +828,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 **2.2 Session**
 - [x] T2.2.1 (2026-12-09) SecureStore token storage; session store (zustand)
 - [x] T2.2.2 (2026-12-09) Restore session on launch (`/auth/me`) with splash hold
+- [x] T2.2.2a (2026-12-15) Animated splash after the native one (`features/splash/AnimatedSplash.tsx`): logo fades in 0.9 → 1, gold line + shine, fades into the app (~1.15s); Reduce Motion = plain fade; launch popup waits for it
 - [x] T2.2.3 (2026-12-09) Refetch user on app resume
 
 **2.3 Navigation and guards**
@@ -854,31 +855,31 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.1.2 (2026-12-10) Pending-deletion login → cancel deletion flow
 - [x] T3.1.3 (2026-12-10) Signup → Verify OTP (expiry countdown; resend via `/auth/resend-otp`)
 - [x] T3.1.4 (2026-12-10) Forgot password → Reset password
-- [ ] T3.1.5 Google sign-in ⛔ BLOCKED (B04)
+- [x] T3.1.5 (2026-12-11) Google sign-in: `@react-native-google-signin/google-signin`, "Continue with Google" on Sign In and Create Account (`src/features/auth/GoogleSignIn.tsx`) → `POST /auth/google`. Android dev build tested: signed in as a Google test user. iOS untested (needs B06). Cloud consent screen still in Testing; publish before release
 - [ ] T3.1.6 Sign in with Apple, if decided ⛔ BLOCKED (B11)
 - [x] T3.1.7 (2026-12-10) Logout (clear session, cache, socket, push token via `/auth/fcm-token/remove`)
 
 **3.2 Landing and Dashboard**
 - [x] T3.2.1 (2026-12-10) Landing (brand hero, arch portrait, credentials ticker, vision, market setup, plan groups, social links). Portrait is `assets/images/rks-portrait.png` from the RKS website for now; swap for the brandbook portrait when B08 arrives. Plan prices and the old "80% success ratio" / "100%" copy are left out (brand voice; live prices are on Plans)
-- [~] T3.2.2 Update banner (Android only for now) (built 2026-12-10, `features/home/UpdateBanner.tsx`; correctly hidden today because the backend's `LATEST_APP_VERSION_CODE` (19) is below this build (21); not yet seen showing)
-- [~] T3.2.3 App Launch Popup, shown on every app open and resume per client decision F7 (built 2026-12-10, `features/home/LaunchPopup.tsx`; not yet seen showing because the popup is disabled in the test DB)
+- [x] T3.2.2 Update banner (Android only for now) (built 2026-12-10, `features/home/UpdateBanner.tsx`; correctly hidden today because the backend's `LATEST_APP_VERSION_CODE` (19) is below this build (21); not yet seen showing) **Tested 2026-12-11 (seeded test data):** banner shows "A new version is available. Version 2.0.1" with `LATEST_APP_VERSION_CODE=22` in `rks-test.env`.
+- [x] T3.2.3 App Launch Popup, shown on every app open and resume per client decision F7 (built 2026-12-10, `features/home/LaunchPopup.tsx`; not yet seen showing because the popup is disabled in the test DB) **Tested 2026-12-11 (seeded test data):** shows on cold start and again on every resume (also after returning from Chrome); close works. Note: the popup is hidden while `expiresAt` is in the past, which the admin panel clears when scheduled expiry is turned off.
 - [x] T3.2.4 (2026-12-10) User Dashboard (tested with the local backend; memberships open `/plan-chat/[planName]`, a placeholder until T3.4.6)
 
 **3.3 Daily Calls**
 - [x] T3.3.1 Calls list (search, refresh, locked/unlocked cards, CALL vs MESSAGE). Chat-style inverted FlatList, `beforeId` paging, IST day separators, Jump to latest / New calls, search → jump + highlight.
 - [x] T3.3.2 Call details + thread context. Reply quotes jump to the parent in the feed (loads older pages, up to 10, then falls back to Call Details); 404 → "Not available".
-- [~] T3.3.3 Attachments. Images open in the in-app viewer; PDF/DOC open in the phone's own viewer for now (an in-app PDF viewer needs a native module, so it comes with the T3.6 WebView rebuild). Not yet seen with real attachments (no test call has any).
+- [x] T3.3.3 Attachments. Images open in the in-app viewer; PDF/DOC open in the phone's own viewer for now (an in-app PDF viewer needs a native module, so it comes with the T3.6 WebView rebuild). Not yet seen with real attachments (no test call has any). **Tested 2026-12-11 (seeded test data):** seeded free call with chart.png (opens in the in-app viewer) and research-note.pdf (opens in Chrome, the phone's viewer).
 - [x] T3.3.4 KYC sheet (`/auth/update-kyc`). Investor verification screen `/verification`: Step 1 PAN + DOB (DD/MM/YYYY mask; no date picker installed); Step 2 e-sign shown, disabled until T3.6.
 - [x] T3.3.5 Unlock call flow (auth → e-sign → KYC → pay → refresh). Tested end to end with Razorpay test mode on Android: checkout sheet (server quote) → Razorpay → verify → call shows Purchased + rationale. The e-sign step itself is T3.6.
-- [ ] T3.3.6 Screenshot protection, if decided ⛔ BLOCKED (B17)
+- [x] T3.3.6 (2026-12-11) Screenshot protection on Daily Calls, Call Details and Membership Chat (`expo-screen-capture`, `src/lib/screenCapture.ts`, focus-based so it lifts on other screens). Tested on Android: those screens capture black, Profile captures normally. iOS can't block screenshots, only hides recordings
 
 **3.4 Memberships and checkout**
 - [x] T3.4.1 Plans list. "From ₹…/month", durations with list prices, Active badge with Open Chat / Renew; Subscribe runs the purchase gate and resumes after sign-in or verification.
 - [x] T3.4.2 Subscribe form (duration, billing, business/GST). `/subscribe/[planName]`: duration pills, Individual/Business, prefilled from profile, state picker, GSTIN/PIN/mobile checks. Pay waits for T3.5.
-- [~] T3.4.3 Coupons: plan coupons + quiz-winner coupon. Codes are checked through `/payment/quote` (the server decides plan vs winner coupon), and a "Use your quiz reward" chip appears from `/video-quiz/active`. Invalid code tested; a valid plan coupon and a winner coupon not yet tested (no test data).
+- [x] T3.4.3 Coupons: plan coupons + quiz-winner coupon. Codes are checked through `/payment/quote` (the server decides plan vs winner coupon), and a "Use your quiz reward" chip appears from `/video-quiz/active`. Invalid code tested; a valid plan coupon and a winner coupon not yet tested (no test data). **Tested 2026-12-11 (seeded test data):** plan coupon SEEDTEST10 → ₹900 + ₹162 GST = ₹1,062; quiz reward chip SEEDWIN20 (20%) → ₹800 + ₹144 = ₹944, replacing the plan coupon. Paying with a coupon not run (would redeem the reward).
 - [x] T3.4.4 Price breakdown from `POST /payment/quote` (re-quote on duration/coupon change)
 - [x] T3.4.5 My Memberships (active/expired, renew). Seen with an active membership after a test payment; the Dashboard shows each plan once (latest expiry) when a renewal stacks a second period.
-- [~] T3.4.6 Membership Chat (read-only, search, reply quotes, load older). Messages, day separator and 403 "Members only" seen; reply jumps, search and loading older pages not yet tested (only one test message).
+- [x] T3.4.6 Membership Chat (read-only, search, reply quotes, load older). Messages, day separator and 403 "Members only" seen; reply jumps, search and loading older pages not yet tested (only one test message). **Tested 2026-12-11 (seeded test data):** 45 seeded messages over 3 days: day separators, reply quotes, tapping the #7 quote from #40 loads older pages and jumps to it; search "ZEBRA" finds #7 and jumps to it.
 - [x] T3.3/T3.4 realtime: calls feed and plan chat update live from socket events (`daily_call_changed`, `chat_message_changed`, backend change in `docs/backend-changes.md`, uncommitted) and catch up on every reconnect (app back in the foreground). Tested 2026-12-10: a new call and a plan message appeared instantly. Pull-to-refresh added but not confirmed on Android's inverted lists.
 
 **3.5 Payments**
@@ -889,9 +890,9 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [ ] T3.5.5 Production go-ahead ⛔ BLOCKED (B14; B01 fix must be committed + deployed)
 
 **3.6 E-Sign**
-- [ ] T3.6.1 Explainer + prefilled form
-- [ ] T3.6.2 Digio WebView with redirect detection ⛔ BLOCKED (B03)
-- [ ] T3.6.3 Status confirmation + polling + resume purchase
+- [x] T3.6.1 (2026-12-11) Explainer + prefilled form. Step 2 of `/verification`: name (eSignName ‖ name) and Aadhaar-linked mobile (eSignPhone ‖ mobileNumber, last 10 digits, must start 6–9); `POST /esign/initiate`; inline errors; "last signing not completed" notice when pending
+- [x] T3.6.2 (2026-12-11) Digio WebView with redirect detection. `/esign` modal (`react-native-webview` 14.0.1) opens the backend's `signingUrl` + our `redirect_url`. Tested end to end by the client in the Digio sandbox with a real Aadhaar OTP; backend confirmed SIGNED
+- [x] T3.6.3 (2026-12-11) Status confirmation + polling + resume purchase. Confirmed via `/esign/status` after signing; resume to checkout tested; verification re-checks on focus
 - [ ] T3.6.4 Production go-ahead (B02 fix must be committed + deployed)
 
 **3.7 Quizzes**
@@ -907,7 +908,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.8.4 Delete account (email accounts)
 - [ ] T3.8.5 Delete account for Google accounts ⛔ BLOCKED (B11)
 - [x] T3.8.6 Contact / Support + social links
-- [ ] T3.8.7 Annexure A/B/C, Audit Report ⛔ content confirmation BLOCKED (B10)
+- [x] T3.8.7 (2026-12-11) Annexure A/B/C and Audit Report removed from the app (client decision): menu rows and `src/app/legal` deleted
 
 ### Phase 4: Admin features (≈8 days)
 
@@ -921,6 +922,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T4.8 Create Plan (pricing per duration, coupons)
 - [x] T4.9 Edit Plan
 - [x] T4.10 Admin Plan Chat (post, reply, edit, delete, search)
+- [x] T4.11 (2026-12-15) Post Call composer, as in 1.19: bottom bar with + (opens Post Call form), message box and send (`type: MESSAGE`, price 0); header + removed; editing a top-level message is titled "Edit Message"
 
 ### Phase 5: Native integrations (≈5 days)
 
@@ -935,7 +937,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 
 **5.2 Other native pieces**
 - [ ] T5.2.1 Razorpay config plugin hardening (proguard rules, iOS pods)
-- [ ] T5.2.2 Google sign-in native config ⛔ BLOCKED (B04)
+- [x] T5.2.2 (2026-12-11) Google sign-in native config: config plugin with the iOS URL scheme from EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID; Android needs no extra file
 - [ ] T5.2.3 In-app browser / external links / `mailto:` / store links
 - [x] T5.2.4 Excel file share sheet (admin)
 - [x] T5.2.5 Android permissions match the old app (no extra permissions)
@@ -983,9 +985,19 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 | 2026-12-09 | Rebuild in Expo; replace `com.nxt.rks`; user + admin; 1-to-1 feature parity; light/dark toggle; treat as a new app | Client |
 | 2026-12-09 | E-Sign via Digio hosted page in WebView, backend status as truth | Client |
 | 2026-12-09 | Version 2.0.0, Android versionCode 21 | Client |
+| 2026-12-14 | Version changed to 1.20 (versionCode 21); versionCode now set in `app.config.ts` (`appVersionSource: local`), bumped by hand per release | Client |
 | 2026-12-09 | Backend fixes (B01, B02, B12, B18, B19, …) are done by Claude in `rks_backend`, each change approved by the client first | Client |
 | 2026-12-09 | Flow decisions F1–F11 (`docs/flows.md` §18): side-bar navigation; two separate quiz items; one-time verification (PAN/DOB + e-sign); popup on every open; WhatsApp-style inline replies; prices from backend | Client |
 | 2026-12-09 | Dark palette (§6.2) approved | Client |
 | 2026-12-09 | Backend fixes start now, in parallel; **no commits**, client tests locally | Client |
 | 2026-12-09 | Admin call form = title, price, rationale, comments, attachments (backend ignores level fields) | From backend analysis |
+| 2026-12-11 | E-sign uses Digio's hosted gateway URL with an access token (`generate_access_token: true`) in a WebView; sandbox via `rks-test.env` | From sandbox test |
+| 2026-12-11 | E-sign stays Aadhaar OTP only (no electronic/drawn signature) | Client |
+| 2026-12-11 | One light PNG logo everywhere; no vector or dark-mode logo (B08 closed) | Client |
+| 2026-12-11 | Remove Annexure A/B/C and Audit Report from the app (B10 closed) | Client |
+| 2026-12-11 | Screenshot protection on Daily Calls, Call Details and Membership Chat (B17) | Client |
+| 2026-12-11 | Design sign-off (component gallery) approved; B07 Play setup done by the client | Client |
+| 2026-12-11 | Device-test fixes: Android back returns to the previous side-bar screen (then Home, then "press back again to exit"); swipe right anywhere opens the side bar; drawer footer shows only Sign Out + SEBI line (theme lives in Profile); custom wheel date picker for date of birth; an open Digio signing page is reopened if Android closes the app (45 min) | Client |
+| 2026-12-15 | 1.20 internal-test feedback: admin message composer back on Post Call (1.19 layout); animated logo-reveal splash; page caching (persisted query cache) deferred | Client |
+| 2026-12-15 | Next Play internal-testing upload is 1.21 (versionCode 22): composer, splash, auto-close verification | Client |
 | | | |

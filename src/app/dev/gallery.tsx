@@ -20,6 +20,7 @@ import {
   Label,
   Logo,
   OfflineBanner,
+  DatePickerField,
   OTPInput,
   PasswordInput,
   Pill,
@@ -48,6 +49,7 @@ export default function GalleryScreen() {
 function Gallery() {
   const { preference, setPreference, spacing } = useTheme();
   const sheetRef = useRef<BottomSheetModal>(null);
+  const [dob, setDob] = useState('');
   const [dialog, setDialog] = useState(false);
   const [otp, setOtp] = useState('12');
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
@@ -163,6 +165,7 @@ function Gallery() {
           autoCapitalize="none"
         />
         <PasswordInput label="Password" placeholder="At least 8 characters" />
+        <DatePickerField label="Date of birth" value={dob} onChange={setDob} />
         <TextInput
           label="Phone"
           placeholder="10-digit mobile"

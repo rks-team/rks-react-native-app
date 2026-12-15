@@ -62,6 +62,11 @@ export default function ProfileScreen() {
         </Card>
       )}
 
+      {/*
+        "Verified investor" card hidden from the UI for now. The functionality works fine
+        (verification status, the Verified badge); only this card's UI is commented out.
+        To restore it, put this block back in place of the unverified-only row below:
+
       {signedIn && !isAdmin ? (
         <MenuGroup>
           <MenuRow
@@ -74,6 +79,17 @@ export default function ProfileScreen() {
             }
             onPress={verified ? undefined : go(VERIFICATION_ROUTE as string)}
             trailing={verified ? <Badge label="Verified" tone="success" /> : undefined}
+          />
+        </MenuGroup>
+      ) : null}
+      */}
+      {signedIn && !isAdmin && !verified ? (
+        <MenuGroup>
+          <MenuRow
+            icon="shield-outline"
+            label="Complete verification"
+            detail="Needed once before your first purchase"
+            onPress={go(VERIFICATION_ROUTE as string)}
           />
         </MenuGroup>
       ) : null}
@@ -125,10 +141,6 @@ export default function ProfileScreen() {
         <Label>Support</Label>
         <MenuGroup>
           <MenuRow icon="help-buoy-outline" label="Contact & Support" onPress={go('/support')} />
-          <MenuRow icon="document-text-outline" label="Annexure A" onPress={go('/legal/annexure-a')} />
-          <MenuRow icon="document-text-outline" label="Annexure B" onPress={go('/legal/annexure-b')} />
-          <MenuRow icon="document-text-outline" label="Annexure C" onPress={go('/legal/annexure-c')} />
-          <MenuRow icon="clipboard-outline" label="Audit Report" onPress={go('/legal/audit-report')} />
         </MenuGroup>
       </View>
 

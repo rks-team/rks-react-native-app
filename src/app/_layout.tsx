@@ -2,7 +2,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,9 +10,11 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { queryClient, wireQueryClientToApp } from '@/api/queryClient';
 import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
+import { useResumeSigningSession } from '@/features/esign/signingSession';
 import { usePendingPaymentRecovery } from '@/features/payments/usePendingPaymentRecovery';
 import { usePushSetup } from '@/features/push/usePushSetup';
 import { LaunchPopupHost } from '@/features/home/LaunchPopup';
+import { AnimatedSplash } from '@/features/splash/AnimatedSplash';
 import { logger } from '@/lib/logger';
 import { useRefreshUserOnResume } from '@/services/appLifecycle';
 import { registerPushTokenSignOut } from '@/services/pushToken';
@@ -38,6 +40,8 @@ export default function RootLayout() {
   const themeHydrated = useThemeStore((s) => s.hydrated);
   const sessionStatus = useSessionStore((s) => s.status);
   const ready = (fontsLoaded || !!fontError) && themeHydrated && sessionStatus !== 'restoring';
+  const [splashDone, setSplashDone] = useState(false);
+  const onSplashDone = useCallback(() => setSplashDone(true), []);
 
   useEffect(() => {
     getConfigProblems().forEach((problem) => logger.warn('config', problem));
@@ -50,7 +54,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    void SplashScreen.hideAsync();
+    // The native splash is hidden by AnimatedSplash once its logo reveal is on screen.
     startSocketService();
   }, [ready]);
 
@@ -62,11 +66,12 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <BottomSheetModalProvider>
-              <RootStack />
+              <RootStack splashDone={splashDone} />
               <TopOfflineBanner />
             </BottomSheetModalProvider>
             {/* Outside the sheet provider so toasts show above open bottom sheets. */}
             <ToastHost />
+            {splashDone ? null : <AnimatedSplash onDone={onSplashDone} />}
           </ThemeProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
@@ -74,11 +79,13 @@ export default function RootLayout() {
   );
 }
 
-function RootStack() {
+/** `splashDone`: the launch popup (a native modal) waits until the animated splash has finished. */
+function RootStack({ splashDone }: { splashDone: boolean }) {
   const { colors } = useTheme();
   useRefreshUserOnResume();
   useForcedSignOutNotice();
   usePendingPaymentRecovery();
+  useResumeSigningSession();
   usePushSetup();
   return (
     <>
@@ -86,8 +93,9 @@ function RootStack() {
         <Stack.Screen name="(drawer)" />
         <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
         <Stack.Screen name="notifications" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="esign" options={{ presentation: 'modal', gestureEnabled: false }} />
       </Stack>
-      <LaunchPopupHost />
+      {splashDone ? <LaunchPopupHost /> : null}
     </>
   );
 }

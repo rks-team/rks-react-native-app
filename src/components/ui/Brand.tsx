@@ -25,8 +25,8 @@ export function SebiLine({ align = 'center' }: { align?: 'left' | 'center' }) {
 }
 
 /**
- * RKS logo. Until the white/vector logo arrives (B08), dark mode shows the raster logo on a
- * rounded white plate so it stays legible.
+ * RKS logo: the one light PNG logo (client decision 2026-12-11, no separate dark/vector logo).
+ * Dark mode shows it on a rounded white plate so it stays legible.
  */
 export function Logo({ size = 96 }: { size?: number }) {
   const { isDark, radius, colors } = useTheme();
