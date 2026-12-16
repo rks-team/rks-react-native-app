@@ -116,7 +116,7 @@ export default function SignUpScreen() {
           value={fields.name}
           onChangeText={(t) => update('name', t)}
           error={errors.name}
-          placeholder="Your name"
+          placeholder="Full Name"
           autoCapitalize="words"
           autoComplete="name"
           textContentType="name"
@@ -131,7 +131,7 @@ export default function SignUpScreen() {
           value={fields.email}
           onChangeText={(t) => update('email', t)}
           error={errors.email}
-          placeholder="you@example.com"
+          placeholder="Email"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

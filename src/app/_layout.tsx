@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { queryClient, wireQueryClientToApp } from '@/api/queryClient';
@@ -62,19 +63,21 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.flex}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <BottomSheetModalProvider>
-              <RootStack splashDone={splashDone} />
-              <TopOfflineBanner />
-            </BottomSheetModalProvider>
-            {/* Outside the sheet provider so toasts show above open bottom sheets. */}
-            <ToastHost />
-            {splashDone ? null : <AnimatedSplash onDone={onSplashDone} />}
-          </ThemeProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <ThemeProvider>
+              <BottomSheetModalProvider>
+                <RootStack splashDone={splashDone} />
+                <TopOfflineBanner />
+              </BottomSheetModalProvider>
+              {/* Outside the sheet provider so toasts show above open bottom sheets. */}
+              <ToastHost />
+              {splashDone ? null : <AnimatedSplash onDone={onSplashDone} />}
+            </ThemeProvider>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

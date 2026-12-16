@@ -28,9 +28,11 @@ Drawer layout: logo + user block at the top (name/email, or "Sign In" for guests
 Live Quiz and Weekly Quiz are **two separate features and two separate items** (client decision). Each appears or disappears as the admin turns it on or off.
 Guests can open Profile for Appearance, Support and Legal instead of hitting a login wall (approved).
 
-### 1.2 Admin drawer
+### 1.2 Admin bottom tabs
 
-| Item | Content |
+**Decision (client, 2026-12-16): admins get a bottom tab bar instead of the side bar; users and guests keep the side bar.** Header shows the screen title only (no menu button). Android back: previous tab → Admin → "press back again to exit".
+
+| Tab | Content |
 |---|---|
 | **Admin** | Admin Dashboard: stats, plan list (Create / Edit / Delete / Chat), shortcuts to User Status and Unlocked Calls Report |
 | **Post Call** | Admin calls feed + post / reply / edit / delete |

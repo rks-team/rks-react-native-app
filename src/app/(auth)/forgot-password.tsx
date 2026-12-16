@@ -114,7 +114,7 @@ export default function ForgotPasswordScreen() {
               if (emailError) setEmailError(undefined);
             }}
             error={emailError}
-            placeholder="you@example.com"
+            placeholder="Email"
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}

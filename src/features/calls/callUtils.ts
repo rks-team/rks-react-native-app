@@ -7,6 +7,16 @@ export function callId(c: Pick<DailyCall, 'id' | '_id'>): string {
   return c.id ?? c._id ?? '';
 }
 
+/** Public web page of a call (the website's /daily-calls/:id route, as in the 1.19 app). */
+export function callWebUrl(c: Pick<DailyCall, 'id' | '_id'>): string {
+  return `https://rajeshkumarsodhani.com/daily-calls/${callId(c)}`;
+}
+
+/** "Title\nlink": the text the 1.19 app's Copy Link put on the clipboard. */
+export function callShareText(c: Pick<DailyCall, 'id' | '_id' | 'title'>): string {
+  return `${c.title}\n${callWebUrl(c)}`;
+}
+
 export function isFree(c: Pick<DailyCall, 'price'>): boolean {
   return !c.price || c.price <= 0;
 }

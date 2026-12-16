@@ -1,4 +1,8 @@
-import { type DrawerContentComponentProps, DrawerContentScrollView } from 'expo-router/drawer';
+import {
+  type DrawerContentComponentProps,
+  DrawerContentScrollView,
+  useDrawerStatus,
+} from 'expo-router/drawer';
 import { type Href, router } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -39,7 +43,7 @@ const POST_CALL: Item = {
 };
 const MY_PROFILE: Item = { ...PROFILE, label: 'My Profile' };
 
-/** Drawer items by role and live feature switches (flows §1.1, §1.2). */
+/** Drawer items by role and live feature switches (flows §1.1, §1.2). Admins get AdminTabs instead. */
 function useDrawerItems(): Item[] {
   const role = useSessionStore((s) => s.user?.role);
   const liveQuiz = useLiveQuizEnabled();
@@ -68,7 +72,8 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   const goHome = useCallback(() => {
     if (homeRoute) navigation.navigate(homeRoute);
   }, [navigation, homeRoute]);
-  useDoubleBackToExit(canGoBack, activeRoute !== homeRoute ? goHome : undefined);
+  const drawerOpen = useDrawerStatus() === 'open';
+  useDoubleBackToExit(canGoBack, activeRoute !== homeRoute ? goHome : undefined, drawerOpen);
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>

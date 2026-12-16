@@ -1,9 +1,10 @@
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useMutation } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import { type Href, router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Share, StyleSheet } from 'react-native';
 
 import { adminApi } from '@/api/endpoints';
 import { toApiError } from '@/api/errors';
@@ -12,12 +13,12 @@ import { ConfirmDialog, Sheet, toast } from '@/components/ui';
 import { AdminOnly } from '@/components/navigation/Guards';
 import { invalidateAdminCalls } from '@/features/admin/adminCache';
 import { CallsFeed } from '@/features/calls/CallsFeed';
-import { callId } from '@/features/calls/callUtils';
+import { callId, callShareText } from '@/features/calls/callUtils';
 import { MessageComposer } from '@/features/calls/MessageComposer';
 import { MenuGroup, MenuRow } from '@/features/profile/MenuRow';
 
 /**
- * T4.3 / T4.5 Admin calls feed: tap a call → Reply · Edit · Delete.
+ * T4.3 / T4.5 Admin calls feed: tap a call → Reply · Copy Link · Share · Edit · Delete.
  * Bottom composer (as in the 1.19 app): + → Post Call form, text box → plain message to all users.
  */
 export default function PostCallScreen() {
@@ -55,6 +56,23 @@ function AdminCalls() {
   };
   const id = selected ? callId(selected) : '';
 
+  // Copy Link as in the 1.19 app: title + website link (client request 2026-12-16).
+  const copyLink = async () => {
+    if (!selected) return;
+    sheet.current?.dismiss();
+    try {
+      await Clipboard.setStringAsync(callShareText(selected));
+      toast.success('Title and link copied.');
+    } catch {
+      toast.error('Could not copy.');
+    }
+  };
+  const share = () => {
+    if (!selected) return;
+    sheet.current?.dismiss();
+    Share.share({ message: callShareText(selected) }).catch(() => toast.error('Could not share.'));
+  };
+
   return (
     <>
       <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
@@ -74,6 +92,8 @@ function AdminCalls() {
             label="Reply"
             onPress={() => go(`/admin/call-form?replyTo=${id}`)}
           />
+          <MenuRow icon="copy-outline" label="Copy Link" onPress={copyLink} />
+          <MenuRow icon="share-social-outline" label="Share" onPress={share} />
           <MenuRow icon="create-outline" label="Edit" onPress={() => go(`/admin/call-form?id=${id}`)} />
           <MenuRow
             icon="trash-outline"

@@ -1,15 +1,23 @@
 import { Drawer } from 'expo-router/drawer';
 import { useWindowDimensions } from 'react-native';
 
+import { AdminTabs } from '@/components/navigation/AdminTabs';
 import { DrawerContent } from '@/components/navigation/DrawerContent';
 import { DrawerHeader } from '@/components/navigation/DrawerHeader';
+import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
 
 /**
- * Side bar navigation (client decision, flows §1). Items are chosen by role and feature switches
- * in DrawerContent; every drawer route is registered here with its title.
+ * Users (and guests): side bar navigation (client decision, flows §1). Items are chosen by feature
+ * switches in DrawerContent; every drawer route is registered here with its title.
+ * Admins: bottom tabs over the same routes (client request 2026-12-16), see AdminTabs.
  */
 export default function DrawerLayout() {
+  const isAdmin = useSessionStore((s) => s.user?.role === 'admin');
+  return isAdmin ? <AdminTabs /> : <UserDrawer />;
+}
+
+function UserDrawer() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   return (

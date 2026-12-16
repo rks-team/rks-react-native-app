@@ -1,15 +1,22 @@
 import type { DrawerHeaderProps } from 'expo-router/drawer';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Heading, IconButton } from '@/components/ui';
 import { useTheme } from '@/theme';
 
-/** Header for drawer screens: menu button, screen title, optional right action (flows §1). */
-export function DrawerHeader({ navigation, options, route }: DrawerHeaderProps) {
+type ScreenHeaderProps = {
+  title: string;
+  /** Shows the menu button (side bar). Admin tab screens have none. */
+  onMenu?: () => void;
+  right?: ReactNode;
+};
+
+/** Root-screen header: optional menu button, screen title, optional right action (flows §1). */
+export function ScreenHeader({ title, onMenu, right }: ScreenHeaderProps) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const title = typeof options.title === 'string' ? options.title : route.name;
   return (
     <View
       style={[
@@ -23,17 +30,25 @@ export function DrawerHeader({ navigation, options, route }: DrawerHeaderProps) 
         },
       ]}
     >
-      <IconButton
-        icon="menu"
-        accessibilityLabel="Open menu"
-        size={40}
-        onPress={() => navigation.openDrawer()}
-      />
+      {onMenu ? <IconButton icon="menu" accessibilityLabel="Open menu" size={40} onPress={onMenu} /> : null}
       <Heading variant="section" numberOfLines={1} style={styles.flex}>
         {title}
       </Heading>
-      {options.headerRight ? options.headerRight({ tintColor: colors.ink, canGoBack: false }) : null}
+      {right}
     </View>
+  );
+}
+
+/** Header for drawer (user side bar) screens. */
+export function DrawerHeader({ navigation, options, route }: DrawerHeaderProps) {
+  const { colors } = useTheme();
+  const title = typeof options.title === 'string' ? options.title : route.name;
+  return (
+    <ScreenHeader
+      title={title}
+      onMenu={() => navigation.openDrawer()}
+      right={options.headerRight ? options.headerRight({ tintColor: colors.ink, canGoBack: false }) : null}
+    />
   );
 }
 

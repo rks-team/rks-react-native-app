@@ -1,4 +1,3 @@
-import { useDrawerStatus } from 'expo-router/drawer';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { BackHandler, Platform } from 'react-native';
@@ -9,23 +8,23 @@ const WINDOW_MS = 2_000;
 
 /**
  * T2.3.5 Android back order: open sheet closes (Sheet handles it) → open drawer closes →
- * stack goes back → on a drawer root screen, "Press back again to exit" within 2s.
- * Must be used inside the drawer (mounted in DrawerContent, which is always rendered).
+ * stack goes back → on a root screen, "Press back again to exit" within 2s.
+ * Mounted in the always-rendered navigator chrome: DrawerContent (users) or AdminTabBar (admin).
  */
 /**
- * @param drawerCanGoBack the drawer has an earlier side-bar screen to return to
- * @param goHome when given (not on the first side-bar screen), back goes there before exiting
+ * @param navCanGoBack the side bar / tab bar has an earlier screen to return to
+ * @param goHome when given (not on the first screen), back goes there before exiting
+ * @param drawerOpen the side bar is open (the navigator closes it); always false for tabs
  */
-export function useDoubleBackToExit(drawerCanGoBack: () => boolean, goHome?: () => void) {
-  const drawerStatus = useDrawerStatus();
+export function useDoubleBackToExit(navCanGoBack: () => boolean, goHome?: () => void, drawerOpen = false) {
   const lastPress = useRef(0);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (drawerStatus === 'open') return false; // navigator closes the drawer
-      // Navigator pops the stack, or returns to the previous side-bar screen (backBehavior history).
-      if (router.canGoBack() || drawerCanGoBack()) return false;
+      if (drawerOpen) return false; // navigator closes the drawer
+      // Navigator pops the stack, or returns to the previous side-bar/tab screen (backBehavior history).
+      if (router.canGoBack() || navCanGoBack()) return false;
       if (goHome) {
         goHome();
         return true;
@@ -40,5 +39,5 @@ export function useDoubleBackToExit(drawerCanGoBack: () => boolean, goHome?: () 
       return true;
     });
     return () => sub.remove();
-  }, [drawerStatus, drawerCanGoBack, goHome]);
+  }, [drawerOpen, navCanGoBack, goHome]);
 }

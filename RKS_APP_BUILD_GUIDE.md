@@ -10,6 +10,7 @@
 | Project folder | `full rks/rks_react_native_project` |
 | Replaces | `full rks/rks_mobile` (Capacitor + Vite/React web bundle) |
 | Backend | `full rks/rks_backend` (Node/Express + MongoDB + Socket.IO), already built |
+| Websites | **Not in `full rks`.** Both live in `/Users/safe/Documents/GitHub/`: `rks_frontend` (functional site: login, transactions, `/daily-calls/:id`, Digio `/esign-complete`) and `rks-website` (public marketing site). Website changes (e.g. B20 `assetlinks.json`) go there |
 | Design source | `full rks/RKS-Brandbook.pdf` |
 
 ### Status legend (used in the task list)
@@ -306,7 +307,7 @@ Account states from the backend: `accountStatus` = `active` / `pending_deletion`
 
 ### 7.2 Navigation structure
 
-**Side bar (drawer) navigation, not a bottom tab bar** (client decision). Items depend on who is signed in. Full detail: `docs/flows.md` §1.
+**Side bar (drawer) navigation for guests and users; bottom tab bar for admins** (client decisions 2026-12-09, 2026-12-16). Items depend on who is signed in. Full detail: `docs/flows.md` §1.
 
 ```
 Root
@@ -730,6 +731,7 @@ Tasks that depend on these are marked `⛔ BLOCKED (Bxx)` in the task list. Work
 | B17 | Screenshot protection ✅ **Decided 2026-12-11**: yes, on Daily Calls, Call Details and Membership Chat (done, T3.3.6) | | | |
 | B18 | Signup OTP gaps ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: a **resend OTP** endpoint; let an unverified email sign up again; make login reject unverified accounts (today it doesn't check `isVerified`) | Claude (backend, after client approval) | T3.1.3 resend; signup recovery |
 | B19 | Google accounts can't change email/phone ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: `change-email` / `change-phone` require a password and return 500 for Google accounts. Needs an OTP- or session-based path | Claude (backend, after client approval) | T3.8.2 for Google users (hidden until fixed) |
+| B20 | **App Links (deferred by client 2026-12-16, do later)**: tapping a `rajeshkumarsodhani.com/daily-calls/<id>` link should open the call in the app when installed, else the website | (1) `android.intentFilters` with `autoVerify` for `https://rajeshkumarsodhani.com` and `https://www.rajeshkumarsodhani.com`, path prefix `/daily-calls/` in `app.config.ts` (new store build); (2) `/.well-known/assetlinks.json` on both hosts (in whichever of `/Users/safe/Documents/GitHub/rks_frontend` or `rks-website` serves `rajeshkumarsodhani.com`; check first), package `com.nxt.rks`, SHA-256 of the **Play app signing key** (Play Console → App integrity), served over https with no redirect; (3) route `/daily-calls/[id]` → `/calls/[id]` in the app; (4) iOS: `associatedDomains` + `apple-app-site-association` with the iOS submission | Client (website deploy, Play fingerprint) + Claude (app) | Shared call links opening the app |
 
 ---
 
@@ -1000,4 +1002,8 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 | 2026-12-11 | Device-test fixes: Android back returns to the previous side-bar screen (then Home, then "press back again to exit"); swipe right anywhere opens the side bar; drawer footer shows only Sign Out + SEBI line (theme lives in Profile); custom wheel date picker for date of birth; an open Digio signing page is reopened if Android closes the app (45 min) | Client |
 | 2026-12-15 | 1.20 internal-test feedback: admin message composer back on Post Call (1.19 layout); animated logo-reveal splash; page caching (persisted query cache) deferred | Client |
 | 2026-12-15 | Next Play internal-testing upload is 1.21 (versionCode 22): composer, splash, auto-close verification | Client |
+| 2026-12-16 | After 1.21 (23) went live on Play: admins use a bottom tab bar (Admin, Post Call, My Profile) instead of the side bar; users keep the side bar | Client |
+| 2026-12-16 | Admin Post Call: tapping a call adds Copy Link (title + `rajeshkumarsodhani.com/daily-calls/<id>`, as in 1.19) and Share; call Title field is multi-line; prod launcher name is "Rajesh Sodhani" | Client |
+| 2026-12-16 | App Links (open shared call links in the app) deferred, logged as B20. Forms get a keyboard-aware scroll; attachment upload failures say the file may be too large; "+" on Post Call offers Post Call or Message with files | Client |
+| 2026-12-16 | Play upload **1.22 (versionCode 24)** built on EAS (production profile): admin tabs, Copy Link/Share, multi-line title, auth placeholders, keyboard-aware forms, Message with files, launcher name "Rajesh Sodhani". After it is live: backend `LATEST_APP_VERSION=1.22`, `LATEST_APP_VERSION_CODE=24` (B13) | Client |
 | | | |

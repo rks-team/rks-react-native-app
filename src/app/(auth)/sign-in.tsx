@@ -107,7 +107,7 @@ export default function SignInScreen() {
             if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined }));
           }}
           error={fieldErrors.email}
-          placeholder="you@example.com"
+          placeholder="Email"
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}

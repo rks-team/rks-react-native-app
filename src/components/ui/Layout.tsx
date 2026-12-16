@@ -1,15 +1,11 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+} from 'react-native-keyboard-controller';
 import { type Edge, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
@@ -33,6 +29,9 @@ type ScreenProps = {
   contentStyle?: ViewStyle;
 };
 
+/** Space kept between the keyboard and the focused field. */
+const KEYBOARD_GAP = 24;
+
 /** Safe-area screen container with theme background, side padding 20 and keyboard avoidance. */
 export function Screen({
   children,
@@ -47,6 +46,24 @@ export function Screen({
 }: ScreenProps) {
   const { colors, spacing } = useTheme();
   const pad: ViewStyle = { paddingHorizontal: padded ? spacing.screen : 0, gap: spacing.md };
+  const insets = useSafeAreaInsets();
+  const [footerHeight, setFooterHeight] = useState(0);
+  // The safe area already pads below the footer; don't lift it by that amount again over the keyboard.
+  const bottomInset = edges.includes('bottom') ? insets.bottom : 0;
+  const footerView = footer ? (
+    <View
+      onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+      style={{
+        paddingHorizontal: spacing.screen,
+        paddingVertical: spacing.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.border,
+        backgroundColor: colors.background,
+      }}
+    >
+      {footer}
+    </View>
+  ) : null;
 
   return (
     <SafeAreaView
@@ -54,9 +71,13 @@ export function Screen({
       style={[styles.flex, { backgroundColor: colors.background }]}
     >
       {header}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {scroll ? (
-          <ScrollView
+      {scroll ? (
+        <>
+          {/* Scrolls the focused field above the keyboard (Android is edge-to-edge, so the window
+              no longer resizes for it). The footer rides on top of the keyboard. */}
+          <KeyboardAwareScrollView
+            style={styles.flex}
+            bottomOffset={KEYBOARD_GAP + footerHeight}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[pad, { paddingVertical: spacing.md }, contentStyle]}
             refreshControl={
@@ -72,23 +93,17 @@ export function Screen({
             }
           >
             {children}
-          </ScrollView>
-        ) : (
+          </KeyboardAwareScrollView>
+          {footerView ? (
+            <KeyboardStickyView offset={{ closed: 0, opened: bottomInset }}>{footerView}</KeyboardStickyView>
+          ) : null}
+        </>
+      ) : (
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <View style={[styles.flex, pad, contentStyle]}>{children}</View>
-        )}
-        {footer ? (
-          <View
-            style={{
-              paddingHorizontal: spacing.screen,
-              paddingVertical: spacing.sm,
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: colors.border,
-            }}
-          >
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
+          {footerView}
+        </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   );
 }

@@ -40,7 +40,8 @@ type Picked = UploadFile & { size?: number };
 
 /**
  * T4.4 / T4.5 Post, reply to, or edit a call (flows §12.2).
- * `?replyTo=<id>` → reply (type MESSAGE); `?id=<id>` → edit; neither → new call.
+ * `?replyTo=<id>` → reply (type MESSAGE); `?id=<id>` → edit; `?kind=message` → new message with
+ * files (client request 2026-12-16); none → new call.
  */
 export default function CallFormScreen() {
   return (
@@ -52,11 +53,12 @@ export default function CallFormScreen() {
 
 function CallForm() {
   const { spacing } = useTheme();
-  const params = useLocalSearchParams<{ id?: string; replyTo?: string }>();
+  const params = useLocalSearchParams<{ id?: string; replyTo?: string; kind?: string }>();
   const editing = params.id ? cachedAdminCall(params.id) : undefined;
   const parent = params.replyTo ? cachedAdminCall(params.replyTo) : undefined;
-  const isMessage = !!params.replyTo || editing?.type === 'MESSAGE';
-  const mode = editing ? 'edit' : params.replyTo ? 'reply' : 'new';
+  const newMessage = !editing && !params.replyTo && params.kind === 'message';
+  const isMessage = newMessage || !!params.replyTo || editing?.type === 'MESSAGE';
+  const mode = editing ? 'edit' : params.replyTo ? 'reply' : newMessage ? 'message' : 'new';
 
   const [title, setTitle] = useState(editing?.title ?? '');
   const [price, setPrice] = useState(editing ? String(editing.price) : '');
@@ -71,7 +73,7 @@ function CallForm() {
   const save = useMutation({
     mutationFn: () => {
       const fields: CallFields = isMessage
-        ? { type: 'MESSAGE', title: title.trim(), price: 0 }
+        ? { type: 'MESSAGE', title: title.trim() || captionFromFiles(files), price: 0 }
         : {
             type: 'CALL',
             title: title.trim(),
@@ -89,13 +91,27 @@ function CallForm() {
       setConfirming(false);
       invalidateAdminCalls();
       toast.success(
-        mode === 'edit' ? 'Changes saved.' : mode === 'reply' ? 'Reply sent.' : 'Call published.',
+        mode === 'edit'
+          ? 'Changes saved.'
+          : mode === 'reply'
+            ? 'Reply sent.'
+            : mode === 'message'
+              ? 'Message sent.'
+              : 'Call published.',
       );
       router.back();
     },
     onError: (e) => {
       setConfirming(false);
-      setFormError(toApiError(e).message);
+      const err = toApiError(e);
+      // With files attached, a dropped connection or 413 almost always means the upload was too
+      // big for the server, not that the phone is offline (client request 2026-12-16).
+      const uploadFailed = files.length > 0 && (err.isNetwork || err.status === 413);
+      setFormError(
+        uploadFailed
+          ? 'The attachment could not be uploaded. It may be too large: keep each file under 10 MB, or try a smaller file.'
+          : err.message,
+      );
     },
   });
 
@@ -125,7 +141,15 @@ function CallForm() {
   function submit() {
     const p = Number(price);
     const e = {
-      title: title.trim() ? undefined : isMessage ? 'Write the message.' : 'Enter the title or scrip.',
+      title: title.trim()
+        ? undefined
+        : mode === 'message'
+          ? files.length
+            ? undefined
+            : 'Write a message or add a file.'
+          : isMessage
+            ? 'Write the message.'
+            : 'Enter the title or scrip.',
       price:
         isMessage || (price.trim() !== '' && Number.isFinite(p) && p >= 0)
           ? undefined
@@ -147,7 +171,9 @@ function CallForm() {
         : 'Edit Call'
       : mode === 'reply'
         ? 'Reply'
-        : 'Post Call';
+        : mode === 'message'
+          ? 'Send Message'
+          : 'Post Call';
   if (params.id && !editing) {
     return (
       <Screen edges={['bottom']} header={<Header title={heading} back />}>
@@ -167,14 +193,16 @@ function CallForm() {
       <Card style={{ gap: spacing.md }}>
         <TextInput
           label={isMessage ? 'Message' : 'Title / scrip'}
+          hint={mode === 'message' ? 'Optional when a file is attached.' : undefined}
           value={title}
           onChangeText={(t) => {
             setTitle(t);
             setErrors((x) => ({ ...x, title: undefined }));
           }}
           error={errors.title}
-          multiline={isMessage}
-          style={isMessage ? { minHeight: 96, textAlignVertical: 'top' } : undefined}
+          // Title is multi-line too (client request 2026-12-16).
+          multiline
+          style={{ minHeight: isMessage ? 96 : 64, textAlignVertical: 'top' }}
         />
         {!isMessage ? (
           <>
@@ -246,7 +274,15 @@ function CallForm() {
 
       {formError ? <FormNotice message={formError} /> : null}
       <Button
-        title={mode === 'edit' ? 'Save Changes' : mode === 'reply' ? 'Send Reply' : 'Publish'}
+        title={
+          mode === 'edit'
+            ? 'Save Changes'
+            : mode === 'reply'
+              ? 'Send Reply'
+              : mode === 'message'
+                ? 'Send'
+                : 'Publish'
+        }
         fullWidth
         loading={save.isPending}
         onPress={submit}
@@ -259,13 +295,25 @@ function CallForm() {
 
       <ConfirmDialog
         visible={confirming}
-        title={mode === 'reply' ? 'Send this reply?' : 'Publish this call?'}
+        title={
+          mode === 'reply'
+            ? 'Send this reply?'
+            : mode === 'message'
+              ? 'Send this message?'
+              : 'Publish this call?'
+        }
         message="This notifies all users."
-        confirmLabel={mode === 'reply' ? 'Send' : 'Publish'}
+        confirmLabel={mode === 'reply' || mode === 'message' ? 'Send' : 'Publish'}
         loading={save.isPending}
         onConfirm={() => save.mutate()}
         onCancel={() => setConfirming(false)}
       />
     </Screen>
   );
+}
+
+/** The backend needs a title: a file-only message is titled by its file name(s). */
+function captionFromFiles(files: { name: string }[]): string {
+  const first = files[0]?.name.replace(/\.[^.]+$/, '') ?? '';
+  return files.length > 1 ? `${first} + ${files.length - 1} more` : first;
 }

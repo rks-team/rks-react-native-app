@@ -21,10 +21,11 @@ const BRAND_DARK_GROUND = '#070E12';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: IS_PROD ? 'RKS' : `RKS (${APP_ENV})`,
+  // Launcher label under the icon (client request 2026-12-16). Store listing name is set in Play Console.
+  name: IS_PROD ? 'Rajesh Sodhani' : `RKS (${APP_ENV})`,
   slug: 'rks',
   scheme: 'rks',
-  version: '1.21', // versionName; old Capacitor app is 1.19, 1.20 = build 21
+  version: '1.22', // versionName; old Capacitor app is 1.19, 1.20 = build 21, 1.21 = 22/23, 1.22 = 24
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   // Generated from the brand logo by `npm run generate:icons` (T1.2.11).
@@ -38,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.nxt.rks',
     // Firebase (FCM) config from the existing Firebase project; git-ignored, provide it as an EAS file secret.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
-    versionCode: 23, // old Capacitor app is 1.19 (build 20); 1.20 = 21; 1.21 = 22 (internal only), 23. Bump by hand for every Play upload.
+    versionCode: 24, // old Capacitor app is 1.19 (build 20); 1.20 = 21; 1.21 = 22 (internal only), 23; 1.22 = 24. Bump by hand for every Play upload.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
