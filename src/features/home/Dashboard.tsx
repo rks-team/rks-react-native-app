@@ -22,6 +22,7 @@ import {
   Text,
 } from '@/components/ui';
 import { formatDate, formatDayLabel, formatTime, IST } from '@/lib/format';
+import { useLiveUpdates } from '@/features/realtime/useLiveUpdates';
 import { useLiveQuizEnabled, useWeeklyQuizVisible } from '@/store/featureVisibility';
 import { useUser } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
@@ -41,6 +42,12 @@ export function Dashboard() {
   const { spacing } = useTheme();
   const user = useUser();
   const dashboard = useQuery({ queryKey: queryKeys.dashboard, queryFn: homeApi.dashboard });
+  // Realtime: a call posted / edited / deleted changes "Today" and "Recent Calls".
+  useLiveUpdates({
+    room: { join: 'join_daily_calls', leave: 'leave_daily_calls' },
+    event: 'daily_call_changed',
+    onChange: () => void dashboard.refetch(),
+  });
   const firstName = (dashboard.data?.user.name ?? user?.name ?? '').trim().split(/\s+/)[0];
 
   return (

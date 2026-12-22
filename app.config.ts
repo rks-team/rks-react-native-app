@@ -32,8 +32,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: 'com.nxt.rks', // confirm with the App Store Connect record (B06)
+    // T8.1.1: bump for every App Store Connect upload of the same version (like android.versionCode).
+    // 1.0 (1) was the rejected submission; 1.22 starts a new version, so build 1 is free again.
     buildNumber: '1',
     supportsTablet: false,
+    // T8.3 Sign in with Apple: adds the com.apple.developer.applesignin entitlement (capability on com.nxt.rks, B22).
+    usesAppleSignIn: true,
+    config: {
+      // T8.1.1: the app only uses standard HTTPS/TLS, which is exempt from export compliance.
+      // Sets ITSAppUsesNonExemptEncryption = NO so App Store Connect doesn't ask on every upload.
+      usesNonExemptEncryption: false,
+    },
   },
   android: {
     package: 'com.nxt.rks',
@@ -86,6 +95,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['ios', 'android'],
   plugins: [
     'expo-router',
+    'expo-apple-authentication',
     // T3.1.5 Google sign-in (B04). iOS needs the reversed iOS client ID as a URL scheme.
     GOOGLE_IOS_URL_SCHEME
       ? ['@react-native-google-signin/google-signin', { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }]

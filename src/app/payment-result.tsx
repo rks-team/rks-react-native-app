@@ -9,6 +9,7 @@ import { recoverPendingPayment } from '@/features/payments/pendingPayment';
 import { formatDate } from '@/lib/format';
 import { useUser } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
+import { visibleEmail } from '@/features/auth/appleEmail';
 
 type Params = {
   status: 'success' | 'failed' | 'pending';
@@ -97,7 +98,7 @@ function PlanSuccess({ planName }: { planName: string }) {
           : `Your ${planName} membership is active.`}
       </Text>
       <Text align="center" variant="small" color="muted">
-        The invoice is emailed to {user?.email ?? 'you'}.
+        The invoice is emailed to {visibleEmail(user) ?? 'you'}.
       </Text>
       <View style={{ alignSelf: 'stretch', gap: spacing.sm }}>
         <Button

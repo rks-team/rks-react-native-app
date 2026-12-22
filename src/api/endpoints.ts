@@ -25,6 +25,7 @@ import type {
   QuizSettings,
   RazorpayOrder,
   VerifyPaymentBody,
+  WebHandoffTarget,
   VideoQuizActive,
   VideoQuizAttempt,
   VideoQuizVisibility,
@@ -37,12 +38,22 @@ import type {
 export const accountApi = {
   changeEmail: (body: { newEmail: string; password: string }) =>
     api.post<{ message: string; email: string }>('/auth/change-email', body),
-  changePhone: (body: { newPhone: string; password?: string; otp?: string }) =>
+  /** Apple accounts may confirm with `appleIdentityToken` (a fresh Sign in with Apple) instead of `otp` (T8.7.9). */
+  changePhone: (body: { newPhone: string; password?: string; otp?: string; appleIdentityToken?: string }) =>
     api.post<{ message: string; mobile: string }>('/auth/change-phone', body),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     api.post<MessageResponse>('/auth/change-password', body),
   actionOtp: () => api.post<MessageResponse>('/auth/action-otp'),
-  deleteAccount: (body: { password: string }) =>
+  /** T8.7.9: accounts with no email yet (phone-only Apple IDs). Emails a code to `email`. */
+  addEmail: (body: { email: string }) => api.post<{ message: string; email: string }>('/auth/add-email', body),
+  /** T8.7.9: saves the email once the code matches. */
+  verifyAddEmail: (body: { otp: string }) =>
+    api.post<{ message: string; email: string }>('/auth/add-email/verify', body),
+  /**
+   * Email accounts send `password`; accounts without one (Google, Apple) send the emailed `otp` (T8.2.1).
+   * Apple accounts may send `appleIdentityToken` instead (T8.7.9: they may have no email).
+   */
+  deleteAccount: (body: { password: string } | { otp: string } | { appleIdentityToken: string }) =>
     api.post<{ message: string; accountStatus: string; deletionScheduledFor: string }>(
       '/auth/delete-account',
       body,
@@ -50,6 +61,12 @@ export const accountApi = {
 };
 
 export const authApi = {
+  /**
+   * T8.7 iOS web checkout: a one-time code (5 minutes, single use) that signs the user in on the
+   * website's /ios-checkout page for this purchase.
+   */
+  webHandoff: (target: WebHandoffTarget) =>
+    api.post<{ code: string; expiresAt: string; target: WebHandoffTarget }>('/auth/web-handoff', { target }),
   login: (body: { email: string; password: string }) => api.post<AuthResponse>('/auth/login', body),
   signup: (body: { name: string; email: string; password: string; mobileNumber: string }) =>
     api.post<MessageResponse>('/auth/signup', body),
@@ -58,7 +75,16 @@ export const authApi = {
   forgotPassword: (body: { email: string }) => api.post<MessageResponse>('/auth/forgot-password', body),
   resetPassword: (body: { email: string; otp: string; newPassword: string }) =>
     api.post<MessageResponse>('/auth/reset-password', body),
-  google: (idToken: string) => api.post<AuthResponse>('/auth/google', { token: idToken }),
+  /** `restoreDeletion`: restore an account scheduled for deletion (T8.2.2, only inside the 48 hours). */
+  google: (idToken: string, opts?: { restoreDeletion?: boolean }) =>
+    api.post<AuthResponse>('/auth/google', { token: idToken, ...(opts?.restoreDeletion ? { restoreDeletion: true } : {}) }),
+  /** T8.3 Sign in with Apple (iOS). `fullName` only arrives on the first sign-in; the email comes from the token. */
+  apple: (body: {
+    identityToken: string;
+    authorizationCode?: string | null;
+    fullName?: { givenName?: string | null; familyName?: string | null } | null;
+    restoreDeletion?: boolean;
+  }) => api.post<AuthResponse>('/auth/apple', body),
   me: () => api.get<Me>('/auth/me'),
   updateKyc: (body: { panNumber: string; dob: string }) =>
     api.put<{ success: boolean; message: string; user: Me }>('/auth/update-kyc', body),
@@ -67,6 +93,10 @@ export const authApi = {
     appVersion: string;
     appVersionCode: number;
     platform: 'android' | 'ios';
+    /** T8.4 iOS only: the token is a raw APNs device token that the backend sends straight to Apple. */
+    pushService?: 'apns';
+    /** T8.4 iOS only: APNs host the token belongs to (sandbox for Simulator/dev builds). */
+    apnsEnvironment?: 'development' | 'production';
   }) => api.post<MessageResponse>('/auth/fcm-token', body),
   removePushToken: (token: string) => api.post<MessageResponse>('/auth/fcm-token/remove', { token }),
   cancelDeletion: (body: { email: string; password: string }) =>

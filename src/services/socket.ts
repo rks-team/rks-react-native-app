@@ -13,8 +13,11 @@ import { useSessionStore } from '@/store/sessionStore';
  */
 let socket: Socket | null = null;
 let currentToken: string | null = null;
-/** Joined rooms: key → join event + payload, re-sent after every (re)connect. */
-const rooms = new Map<string, { event: string; payload?: unknown }>();
+/**
+ * Joined rooms: key → join event + payload, re-sent after every (re)connect. `count` = screens using
+ * the room (e.g. Home and Calls both use daily_calls); the leave event is sent when the last one leaves.
+ */
+const rooms = new Map<string, { event: string; payload?: unknown; count: number }>();
 const listeners = new Map<string, Set<(payload: unknown) => void>>();
 
 function create(token: string | null) {
@@ -63,9 +66,21 @@ export const socketService = {
    */
   join(joinEvent: string, payload?: unknown, leaveEvent?: string) {
     const key = `${joinEvent}:${JSON.stringify(payload ?? null)}`;
-    rooms.set(key, { event: joinEvent, payload });
-    if (socket?.connected) socket.emit(joinEvent, payload);
+    const existing = rooms.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      rooms.set(key, { event: joinEvent, payload, count: 1 });
+      if (socket?.connected) socket.emit(joinEvent, payload);
+    }
+    let left = false;
     return () => {
+      if (left) return;
+      left = true;
+      const room = rooms.get(key);
+      if (!room) return;
+      room.count -= 1;
+      if (room.count > 0) return;
       rooms.delete(key);
       if (leaveEvent && socket?.connected) socket.emit(leaveEvent, payload);
     };

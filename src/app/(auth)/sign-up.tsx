@@ -7,7 +7,8 @@ import { authApi } from '@/api/endpoints';
 import { type ApiError, toApiError } from '@/api/errors';
 import { Button, PasswordInput, Text, TextInput, toast, useIsOffline } from '@/components/ui';
 import { AUTH_ROUTES, setRestoreCredentials, useAuthExit } from '@/features/auth/authFlow';
-import { GoogleSignInButton } from '@/features/auth/GoogleSignIn';
+import { AppleSignInButton } from '@/features/auth/AppleSignIn';
+import { GoogleSignInButton, googleSignInAvailable } from '@/features/auth/GoogleSignIn';
 import { AuthScaffold, FormNotice } from '@/features/auth/AuthScaffold';
 import {
   normaliseEmail,
@@ -196,6 +197,16 @@ export default function SignUpScreen() {
           </Text>
         ) : null}
         <GoogleSignInButton
+          disabled={offline}
+          onSignedIn={(auth) => void finish(auth)}
+          onError={(message) => {
+            setErrors({});
+            setErrorAction(null);
+            setFormError(message);
+          }}
+        />
+        <AppleSignInButton
+          divider={!googleSignInAvailable}
           disabled={offline}
           onSignedIn={(auth) => void finish(auth)}
           onError={(message) => {

@@ -37,7 +37,7 @@ export default function ChangeEmailScreen() {
     const next = {
       email:
         validateEmail(email) ??
-        (normaliseEmail(email) === user?.email.toLowerCase() ? 'This is already your email.' : undefined),
+        (normaliseEmail(email) === user?.email?.toLowerCase() ? 'This is already your email.' : undefined),
       password: password ? undefined : 'Enter your current password.',
     };
     setErrors(next);

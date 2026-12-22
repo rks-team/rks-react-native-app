@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { logger } from '@/lib/logger';
 import { socketService } from '@/services/socket';
 
 /**
@@ -33,6 +34,7 @@ export function useLiveUpdates<T>({
     const payload = JSON.parse(payloadKey) as unknown;
     const leave = socketService.join(room.join, payload ?? undefined, room.leave);
     const offEvent = socketService.on<T>(event, (p) => {
+      logger.debug('socket', `${event}`, p);
       if (!latest.current.accept || latest.current.accept(p)) latest.current.onChange(p);
     });
     const offConnect = socketService.on('connect', () => latest.current.onChange());

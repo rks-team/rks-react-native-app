@@ -3,13 +3,19 @@
 export type Role = 'user' | 'admin';
 export type ESignStatus = 'none' | 'pending' | 'signed';
 export type AccountStatus = 'active' | 'pending_deletion' | 'deleted';
-export type Provider = 'email' | 'google';
+export type Provider = 'email' | 'google' | 'apple';
 export type Duration = 'monthly' | 'quarterly' | 'halfYearly' | 'yearly';
+
+/** T8.7 iOS web checkout: what the one-time code is for. */
+export type WebHandoffTarget =
+  | { type: 'call'; callId: string }
+  | { type: 'membership'; planName: string; duration: Duration };
 
 /** Returned by login / verify-otp / google / delete-account/cancel. */
 export interface AuthResponse {
   id: string;
-  email: string;
+  /** T8.7.9: missing for Apple accounts whose Apple ID has no email (phone-only); added later via /auth/add-email. */
+  email?: string;
   name: string;
   role: Role;
   mobileNumber: string;
@@ -25,7 +31,8 @@ export interface AuthResponse {
 export interface Me {
   _id: string;
   name: string;
-  email: string;
+  /** T8.7.9: missing for Apple accounts whose Apple ID has no email (phone-only). */
+  email?: string;
   mobileNumber: string;
   role: Role;
   provider: Provider;
@@ -40,6 +47,8 @@ export interface Me {
   eSignDocumentId: string;
   eSignStatus: ESignStatus;
   accountStatus: AccountStatus;
+  /** Apple App Review demo account: admin is read-only, user cannot change login details. */
+  isDemo?: boolean;
   deletionRequestedAt: string | null;
   deletionScheduledFor: string | null;
   createdAt: string;
@@ -370,7 +379,8 @@ export type UserTab = 'subscribed' | 'nonsubscribed' | 'all';
 export interface AdminUser {
   _id: string;
   name: string;
-  email: string;
+  /** T8.7.9: Apple accounts may have none. */
+  email?: string;
   mobileNumber?: string;
   role: Role;
   createdAt: string;
@@ -379,6 +389,10 @@ export interface AdminUser {
   pinCode?: string;
   panNumber?: string;
   dob?: string;
+  /** T8.3: sent by the backend from 2026-12-18; older backends leave it out (treat as email). */
+  provider?: Provider;
+  eSignName?: string;
+  eSignPhone?: string;
   accountStatus?: string;
   deletedAt?: string | null;
   memberships: {

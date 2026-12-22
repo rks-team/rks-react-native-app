@@ -41,6 +41,8 @@ export const env = {
   googleWebClientId: (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '').trim(),
   googleIosClientId: (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '').trim(),
   digioEnv: oneOf(process.env.EXPO_PUBLIC_DIGIO_ENV, DIGIO_ENVS, 'sandbox'),
+  /** T8.7 iOS purchases: origin of the website (rks_frontend) that serves /ios-checkout. */
+  checkoutUrl: (process.env.EXPO_PUBLIC_CHECKOUT_URL ?? '').trim().replace(/\/+$/, ''),
 } as const;
 
 /** Problems with the configuration, shown on the dev screen and logged at startup. */
@@ -53,6 +55,9 @@ export function getConfigProblems(): string[] {
     problems.push('Production must use an https backend');
   if (env.isProduction && env.razorpayKeyId.startsWith('rzp_test_'))
     problems.push('Production build is using a Razorpay TEST key');
+  if (!env.checkoutUrl) problems.push('EXPO_PUBLIC_CHECKOUT_URL is not set (iOS purchases need it)');
+  else if (env.isProduction && !env.checkoutUrl.startsWith('https://'))
+    problems.push('Production must use an https checkout website');
   if (env.isProduction && env.digioEnv !== 'production')
     problems.push('Production build is using the Digio sandbox');
   return problems;

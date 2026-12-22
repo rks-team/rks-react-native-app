@@ -12,29 +12,49 @@ import {
   Header,
   Heading,
   Icon,
+  OTPInput,
   PasswordInput,
   Screen,
   Text,
   toast,
 } from '@/components/ui';
-import { openLink } from '@/lib/links';
+import { FormNotice } from '@/features/auth/AuthScaffold';
+import { validateOtp } from '@/features/auth/validation';
 import { formatDateTime } from '@/lib/format';
-import { CONTACT } from '@/features/home/content';
 import { useSessionStore, useUser } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
+import { visibleEmail } from '@/features/auth/appleEmail';
+import { confirmsWithApple, getAppleIdentityToken } from '@/features/auth/appleConfirm';
 
 /**
- * T3.8.4 Delete account (flows §11.2). Email accounts: password → confirm → 48-hour grace period,
- * then local sign-out. Google accounts contact support for now (B11).
- * Wording about memberships/refunds still needs client confirmation (B10).
+ * T3.8.4 / T8.2.3 Delete account (flows §11.2) → confirm → 48-hour grace period, then local sign-out.
+ * Email accounts confirm with their password. Accounts without a password (Google, Apple) confirm with a
+ * 6-digit code emailed by `/auth/action-otp` (App Store 5.1.1(v): deletion must work in the app).
+ * Restoring: sign in again within 48 hours (password, or Google / Apple → "Restore account").
+ * T8.7.9: an Apple account with no email confirms by signing in with Apple again instead.
  */
 export default function DeleteAccountScreen() {
   const { spacing } = useTheme();
   const user = useUser();
-  const isGoogle = user?.provider === 'google';
+  const usesApple = confirmsWithApple(user);
+  const usesCode = !!user && user.provider !== 'email' && !usesApple;
+  const [appleToken, setAppleToken] = useState<string | null>(null);
   const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [formError, setFormError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+
+  const sendCode = useMutation({
+    mutationFn: accountApi.actionOtp,
+    onSuccess: () => {
+      setCodeSent(true);
+      setFormError(null);
+      toast.info(`We sent a code to ${visibleEmail(user) ?? 'your email'}.`);
+    },
+    onError: (e) => setFormError(toApiError(e).message),
+  });
 
   const del = useMutation({
     mutationFn: accountApi.deleteAccount,
@@ -49,10 +69,30 @@ export default function DeleteAccountScreen() {
     },
     onError: (e) => {
       setConfirming(false);
-      // 401 here means a wrong password, not an expired session (api-contract §2).
+      // 401 here means a wrong password, not an expired session (api-contract §2);
+      // a wrong or expired code comes back as 400 OTP_INVALID.
       setError(toApiError(e).message);
     },
   });
+
+  async function requestDelete() {
+    setFormError(null);
+    if (usesApple) {
+      try {
+        const token = await getAppleIdentityToken();
+        if (!token) return;
+        setAppleToken(token);
+      } catch (e) {
+        return setFormError(e instanceof Error ? e.message : 'Please try again.');
+      }
+    } else if (usesCode) {
+      const otpError = codeSent ? validateOtp(otp) : 'Send the code first.';
+      if (otpError) return setError(otpError);
+    } else if (!password) {
+      return setError('Enter your password.');
+    }
+    setConfirming(true);
+  }
 
   return (
     <Screen
@@ -68,23 +108,49 @@ export default function DeleteAccountScreen() {
         <Bullet text="Payment and invoice records are kept." />
       </View>
 
-      {isGoogle ? (
-        <Card style={{ gap: spacing.md }}>
-          <Text>
-            Accounts that use Google sign-in are deleted by our support team. Write to us from your account
-            email and we will take care of it.
-          </Text>
-          <Button
-            title="Email Support"
-            icon="mail-outline"
-            fullWidth
-            onPress={() =>
-              void openLink(`mailto:${CONTACT.email}?subject=${encodeURIComponent('Delete my RKS account')}`)
-            }
-          />
-        </Card>
-      ) : (
-        <Card style={{ gap: spacing.md }}>
+      <Card style={{ gap: spacing.md }}>
+        {usesApple ? (
+          <>
+            <Text color="muted">To confirm it’s you, sign in with Apple once more.</Text>
+            {error ? (
+              <Text variant="small" color="error">
+                {error}
+              </Text>
+            ) : null}
+          </>
+        ) : usesCode ? (
+          <>
+            <Text color="muted">
+              To confirm it’s you, we’ll email a 6-digit code to {visibleEmail(user) ?? 'your email'}.
+            </Text>
+            <Button
+              title={codeSent ? 'Send Code Again' : 'Send Code'}
+              variant="secondary"
+              fullWidth
+              loading={sendCode.isPending}
+              onPress={() => sendCode.mutate()}
+            />
+            {codeSent ? (
+              <>
+                <Text variant="small" color="muted">
+                  Enter the 6-digit code from your email.
+                </Text>
+                <OTPInput
+                  value={otp}
+                  onChange={(v) => {
+                    setOtp(v);
+                    setError(undefined);
+                  }}
+                  error={error}
+                />
+              </>
+            ) : error ? (
+              <Text variant="small" color="error">
+                {error}
+              </Text>
+            ) : null}
+          </>
+        ) : (
           <PasswordInput
             label="Password"
             value={password}
@@ -95,14 +161,15 @@ export default function DeleteAccountScreen() {
             error={error}
             autoComplete="current-password"
           />
-          <Button
-            title="Delete Account"
-            variant="destructive"
-            fullWidth
-            onPress={() => (password ? setConfirming(true) : setError('Enter your password.'))}
-          />
-        </Card>
-      )}
+        )}
+        {formError ? <FormNotice message={formError} /> : null}
+        <Button
+          title={usesApple ? 'Confirm with Apple & Delete' : 'Delete Account'}
+          variant="destructive"
+          fullWidth
+          onPress={() => void requestDelete()}
+        />
+      </Card>
 
       <ConfirmDialog
         visible={confirming}
@@ -111,7 +178,11 @@ export default function DeleteAccountScreen() {
         confirmLabel="Delete"
         destructive
         loading={del.isPending}
-        onConfirm={() => del.mutate({ password })}
+        onConfirm={() =>
+          del.mutate(
+            usesApple && appleToken ? { appleIdentityToken: appleToken } : usesCode ? { otp } : { password },
+          )
+        }
         onCancel={() => setConfirming(false)}
       />
     </Screen>

@@ -20,6 +20,7 @@ import { VERIFICATION_ROUTE, verificationStatus } from '@/features/purchase/useP
 import { useIsSignedIn, useUser } from '@/store/sessionStore';
 import { type ThemePreference, useThemeStore } from '@/store/themeStore';
 import { useTheme } from '@/theme';
+import { visibleEmail } from '@/features/auth/appleEmail';
 
 /** T3.8.1 Profile (flows §11). */
 export default function ProfileScreen() {
@@ -31,7 +32,8 @@ export default function ProfileScreen() {
   const setPreference = useThemeStore((s) => s.setPreference);
 
   const isAdmin = user?.role === 'admin';
-  const isGoogle = user?.provider === 'google';
+  // Google and Apple accounts have no password, and their email is their sign-in identity.
+  const isGoogle = user?.provider === 'google' || user?.provider === 'apple';
   const verified = verificationStatus(user).verified;
   const go = (href: string) => () => router.push(href as Href);
 
@@ -45,7 +47,7 @@ export default function ProfileScreen() {
             </Heading>
             {isAdmin ? <Badge label="Admin" tone="info" /> : null}
           </View>
-          <Text color="muted">{user.email}</Text>
+          {visibleEmail(user) ? <Text color="muted">{visibleEmail(user)}</Text> : null}
           {user.mobileNumber ? (
             <Text color="muted">+91 {user.mobileNumber.replace(/\D/g, '').slice(-10)}</Text>
           ) : null}
@@ -103,6 +105,15 @@ export default function ProfileScreen() {
             ) : null}
             {!isGoogle ? (
               <MenuRow icon="mail-outline" label="Change Email" onPress={go('/account/change-email')} />
+            ) : null}
+            {/* T8.7.9: Apple accounts whose Apple ID shared no email (phone-only) */}
+            {!user?.email ? (
+              <MenuRow
+                icon="mail-outline"
+                label="Add Email"
+                detail="Needed for payment invoices"
+                onPress={go('/account/add-email')}
+              />
             ) : null}
             <MenuRow icon="call-outline" label="Change Phone" onPress={go('/account/change-phone')} />
             {!isGoogle ? (

@@ -9,10 +9,20 @@ import { useSessionStore } from '@/store/sessionStore';
 
 /**
  * State shared between the auth screens that must never be persisted or put in a URL.
- * Restore-account needs the email + password the user just typed (flows §4.6); it lives here
- * only until that screen is left.
+ * Restore-account needs the email + password the user just typed (flows §4.6), or for a Google
+ * or Apple account the identity token from the sign-in that was refused (T8.2.2, T8.3); it lives here only until
+ * that screen is left.
  */
-type RestoreCredentials = { email: string; password: string; deletionScheduledFor: string | null };
+type RestoreCredentials =
+  | { kind?: 'password'; email: string; password: string; deletionScheduledFor: string | null }
+  | { kind: 'google'; idToken: string; email: string | null; deletionScheduledFor: string | null }
+  | {
+      kind: 'apple';
+      identityToken: string;
+      authorizationCode: string | null;
+      email: string | null;
+      deletionScheduledFor: string | null;
+    };
 
 let restoreCredentials: RestoreCredentials | null = null;
 

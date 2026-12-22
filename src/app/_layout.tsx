@@ -13,6 +13,7 @@ import { OfflineBanner, toast, ToastHost } from '@/components/ui';
 import { getConfigProblems } from '@/config/env';
 import { useResumeSigningSession } from '@/features/esign/signingSession';
 import { usePendingPaymentRecovery } from '@/features/payments/usePendingPaymentRecovery';
+import { useRefreshAfterWebCheckout } from '@/features/payments/useRefreshAfterWebCheckout';
 import { usePushSetup } from '@/features/push/usePushSetup';
 import { LaunchPopupHost } from '@/features/home/LaunchPopup';
 import { AnimatedSplash } from '@/features/splash/AnimatedSplash';
@@ -88,6 +89,7 @@ function RootStack({ splashDone }: { splashDone: boolean }) {
   useRefreshUserOnResume();
   useForcedSignOutNotice();
   usePendingPaymentRecovery();
+  useRefreshAfterWebCheckout();
   useResumeSigningSession();
   usePushSetup();
   return (

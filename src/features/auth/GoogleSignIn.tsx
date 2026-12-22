@@ -4,6 +4,7 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -12,6 +13,7 @@ import type { AuthResponse } from '@/api/types';
 import { toApiError } from '@/api/errors';
 import { Button, Text } from '@/components/ui';
 import { env } from '@/config/env';
+import { AUTH_ROUTES, setRestoreCredentials } from '@/features/auth/authFlow';
 import { logger } from '@/lib/logger';
 import { useTheme } from '@/theme';
 
@@ -32,19 +34,24 @@ function configure() {
 
 /**
  * T3.1.5 Continue with Google (flows §4.5): native account picker → ID token → POST /auth/google.
- * Returns null when the user cancels; throws a user-facing Error otherwise.
+ * Returns null when the user cancels (or is sent to Restore Account); throws a user-facing Error otherwise.
  */
 async function googleSignIn(): Promise<AuthResponse | null> {
   configure();
+  // 1. Native Google account picker. Its errors are handled here only: `isErrorWithCode` is true for
+  //    any error with a `code`, including our API errors (e.g. ACCOUNT_PENDING_DELETION), so the
+  //    backend call must not share this catch.
+  let idToken: string;
+  let email: string | null;
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     // Always show the account picker, so people with several Google accounts can choose.
     await GoogleSignin.signOut().catch(() => null);
     const res = await GoogleSignin.signIn();
     if (!isSuccessResponse(res)) return null; // cancelled
-    const idToken = res.data.idToken;
-    if (!idToken) throw new Error('Google did not return a sign-in token. Please try again.');
-    return await authApi.google(idToken);
+    if (!res.data.idToken) throw new Error('Google did not return a sign-in token. Please try again.');
+    idToken = res.data.idToken;
+    email = res.data.user?.email ?? null;
   } catch (e) {
     if (isErrorWithCode(e)) {
       if (e.code === statusCodes.SIGN_IN_CANCELLED) return null;
@@ -55,13 +62,30 @@ async function googleSignIn(): Promise<AuthResponse | null> {
       logger.warn('google', `sign-in failed (${e.code})`, e.message);
       throw new Error('Google sign-in did not work. Please try again or use your email.');
     }
+    throw e instanceof Error ? e : new Error('Google sign-in did not work. Please try again.');
+  }
+
+  // 2. Our backend.
+  try {
+    return await authApi.google(idToken);
+  } catch (e) {
     const err = toApiError(e);
     const msg = err.message.toLowerCase();
     if (err.status === 409 || msg.includes('password login')) {
       throw new Error('This email uses a password. Sign in with your email and password.');
     }
     if (err.code === 'ACCOUNT_PENDING_DELETION') {
-      throw new Error('Your account is scheduled for deletion. Contact support to restore it.');
+      if (msg.includes('email and password')) {
+        throw new Error('This account is scheduled for deletion. Sign in with your email and password to restore it.');
+      }
+      // T8.2.2: offer to restore; the Restore screen signs in again with restoreDeletion.
+      const scheduled = (err.data as { deletionScheduledFor?: string } | undefined)?.deletionScheduledFor;
+      setRestoreCredentials({ kind: 'google', idToken, email, deletionScheduledFor: scheduled ?? null });
+      router.push(AUTH_ROUTES.restoreAccount);
+      return null;
+    }
+    if (err.code === 'ACCOUNT_DELETED') {
+      throw new Error('This account has been deleted. You can create a new account with Google.');
     }
     if (e instanceof Error && !err.status) throw e;
     throw new Error(err.message || 'Google sign-in did not work. Please try again.');

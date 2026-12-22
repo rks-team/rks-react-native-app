@@ -25,6 +25,8 @@ import { shareExcel } from '@/features/admin/excel';
 import { formatDate, formatRupees, todayIST } from '@/lib/format';
 import { useTheme } from '@/theme';
 
+const PROVIDER_LABEL = { email: 'Email', google: 'Google', apple: 'Apple' } as const;
+
 const FILE: Record<UserTab, string> = {
   subscribed: 'SubscribedUsers',
   nonsubscribed: 'NonSubscribedUsers',
@@ -78,8 +80,11 @@ function Users() {
         'Users',
         list.map((u) => ({
           Name: u.name,
-          Email: u.email,
+          Email: u.email ?? '',
           Mobile: u.mobileNumber ?? '',
+          'Signed in with': PROVIDER_LABEL[u.provider ?? 'email'],
+          'E-sign name': u.eSignName ?? '',
+          'E-sign phone': u.eSignPhone ?? '',
           PAN: u.panNumber ?? '',
           DOB: u.dob ?? '',
           Address: u.address ?? '',
@@ -183,6 +188,8 @@ function Users() {
 function UserRow({ user }: { user: AdminUser }) {
   const { spacing } = useTheme();
   const active = user.status === 'active';
+  // Apple users may hide their email (relay address), so show a phone to recognise them by.
+  const phone = user.mobileNumber || user.eSignPhone;
   return (
     <Pressable
       accessibilityRole="button"
@@ -197,6 +204,7 @@ function UserRow({ user }: { user: AdminUser }) {
           <Text variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>
             {user.name}
           </Text>
+          {user.provider === 'apple' ? <Badge label="Apple" tone="neutral" /> : null}
           {user.accountStatus && user.accountStatus !== 'active' ? (
             <Badge label={user.accountStatus} tone="error" />
           ) : null}
@@ -205,9 +213,13 @@ function UserRow({ user }: { user: AdminUser }) {
           ) : null}
         </View>
         <Text variant="small" color="muted" numberOfLines={1}>
-          {user.email}
-          {user.mobileNumber ? ` · ${user.mobileNumber}` : ''}
+          {[user.email || (user.provider === 'apple' ? 'No email (Apple)' : ''), phone].filter(Boolean).join(' · ')}
         </Text>
+        {user.eSignName && user.eSignName.toLowerCase() !== user.name.toLowerCase() ? (
+          <Text variant="small" color="muted" numberOfLines={1}>
+            E-sign: {user.eSignName}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row' }}>
           <Text variant="small" color="muted" style={{ flex: 1 }} numberOfLines={1}>
             {user.planName

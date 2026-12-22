@@ -78,6 +78,7 @@ Ground rules:
 | D7 | Styling: React Native `StyleSheet` + typed theme tokens via a `useTheme()` hook (no Tailwind/NativeWind) | Proposed |
 | D8 | Server state: TanStack Query. Small client state (theme, session): Zustand | Proposed |
 | D9 | Admin features stay limited to what the old mobile app had (7 admin screens). Quiz admin, popup admin, etc. remain in the `rks_admin` web panel | Confirmed (parity) |
+| D10 | **iOS payments happen on the website.** On iOS, unlocking a call or buying a membership opens a new website page (`/ios-checkout`) in Safari, signed in through a one-time handoff code; the user pays there with Razorpay. Android keeps in-app Razorpay unchanged. No Apple In-App Purchase. See [Section 13.1](#131-ios-pay-on-the-website-one-time-handoff-code) | Confirmed (2026-12-17), replaces the 2026-12-16 IAP decision |
 
 ---
 
@@ -643,6 +644,49 @@ Flow (both call unlock and membership):
 
 ⛔ **B01**: the amount must come from the backend, not the device. Test key available (`rzp_test_…` in the old `.env`); live key needed for release (B14).
 
+The steps above are the **Android** flow. iOS uses the website instead (13.1).
+
+### 13.1 iOS: pay on the website (one-time handoff code)
+
+Decided 2026-12-17 (D10). On iOS the app never shows Razorpay. Tapping unlock on a call or buy on a membership sends the user to a **new page on the functional website** (`/Users/safe/Documents/GitHub/rks_frontend`, route `/ios-checkout`; confirm which host serves it, e.g. `https://rajeshkumarsodhani.com/ios-checkout`). The website signs the user in automatically, takes the payment with the existing Razorpay code, and sends them back to the app. Android is unchanged.
+
+**How the website knows who the user is**
+
+Today the website keeps a JWT in `localStorage` under `TOKEN` (`src/context/AuthContext.tsx`, `src/lib/api.tsx`) and calls `/auth/me`; the backend issues 30-day JWTs and checks them as `Bearer` tokens (`src/middleware/auth.middleware.js`, with `tokenVersion` and `accountStatus` checks). So the website only needs a valid JWT for the same user. The app hands it over with a **one-time code**, never the JWT itself:
+
+1. **App:** user taps the unlock / buy button (iOS only).
+2. **App → backend:** `POST /api/auth/web-handoff` with the normal `Bearer` JWT and the target: `{ type: "call", id }` or `{ type: "membership", planName, duration? }`.
+3. **Backend:** creates a random code (32 bytes, URL-safe), stores only its **SHA-256 hash** with `userId`, `target`, `expiresAt` (60–120 s), `usedAt: null`; returns `{ code }`.
+4. **App:** opens `https://<site>/ios-checkout?code=<code>` in **Safari** (`Linking.openURL`), not a WebView.
+5. **Website `/ios-checkout`:**
+   - reads `code`, then removes it from the address bar at once (`history.replaceState`)
+   - `POST /api/auth/web-handoff/redeem` `{ code }` → backend checks the hash exists, is unused and unexpired, marks it used, checks the account is active, and returns a normal JWT (same as login, includes `tokenVersion`) plus the target
+   - saves the JWT with the existing `setToken()`; the site is now signed in as that user
+   - runs the same pre-checks as the website already does (e-sign via `/esign-setup`, KYC / billing details), then shows the call or membership with the existing Razorpay checkout (server-priced, B01)
+6. **After payment:** the existing `verify-payment` unlocks the call / activates the membership. The page shows "Payment complete" and a **Return to app** button that opens `rks://` (the app's scheme in `app.config.ts`).
+7. **App:** on returning to the foreground (AppState `active`), refetch `/auth/me`, memberships and the call, so the content appears unlocked.
+
+**Why not put the JWT in the URL:** URLs end up in browser history, server / Vercel logs and `Referer` headers. A 30-day JWT in a leaked link is a month of account access; a used or expired one-time code is worth nothing.
+
+**Security rules**
+- Code: single use, 60–120 s lifetime, stored hashed, MongoDB TTL index on `expiresAt` so old codes delete themselves.
+- Redeem is `POST` only, rate-limited (per IP), and returns the same error for unknown, used and expired codes.
+- `/ios-checkout` sets `Referrer-Policy: no-referrer` and loads no third-party scripts before the code is removed from the URL.
+- Only `https` links; the target from the backend (not from the URL) decides what is shown.
+
+**Edge cases**
+
+| Case | What happens |
+|---|---|
+| Code missing, expired or already used | Show the normal website login (existing AuthDialog), then continue to the same call / membership (target kept in the URL as `?type=&id=`, no secrets) |
+| Website already signed in as a **different** user | The code's user wins: replace the stored token |
+| Call already unlocked / membership already active | Skip payment: "Already unlocked" + Return to app |
+| User closes Safari without paying | Nothing changes; the app stays as it was |
+| Account deleted, deactivated or pending deletion | Redeem refuses, like the `protect` middleware |
+| User pays but never taps Return to app | The app picks it up on its next foreground refetch |
+
+**App Review risk (India):** outside the US, Apple's guideline 3.1.1 does not allow a button in the app that sends users to pay for digital content elsewhere. A button on each call / membership that opens a website checkout can be rejected. Keep the wording neutral, describe the flow honestly in the review notes, and have the reader-style fallback ready (no purchase button on iOS; users buy on the website directly) if Apple rejects.
+
 ---
 
 ## 14. E-Sign (Digio)
@@ -716,13 +760,13 @@ Tasks that depend on these are marked `⛔ BLOCKED (Bxx)` in the task list. Work
 | B02 | Digio webhook not verified ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: verify the Digio webhook signature / allow-list | Claude (backend, after client approval) | E-sign release |
 | B03 | Digio setup ✅ **Resolved 2026-12-11**: sandbox creds in `rks-test.env`; client signed with a real Aadhaar OTP in the sandbox  | | |
 | B04 | Google sign-in ✅ **Resolved 2026-12-11** (Android): Web, iOS and Android clients exist for `com.nxt.rks` (Play signing `C3:E2…`, a client for `1F:18…`, debug `5E:8F…`). **Note 2026-12-14:** the real Play upload key is `RKS.jks` (alias `key0`, SHA-1 `0A:54:0B:E6…`, confirmed in Play Console and stored in EAS), not `1F:18…`. Play-installed builds are re-signed with `C3:E2…`, so Google sign-in works there; an APK signed with `RKS.jks` and installed directly would need an OAuth client for `0A:54…`. **Before release:** complete Branding and publish the consent screen (now Testing, test users only) | | | |
-| B05 | Firebase iOS + APNs | Register the iOS app in Firebase → `GoogleService-Info.plist`; APNs auth key (.p8) uploaded to Firebase; confirm `google-services.json` matches `com.nxt.rks` | Developer with Firebase + Apple access | iOS push |
-| B06 | Apple account | Apple Developer team access (or EAS credentials), bundle ID confirmation, App Store Connect record, **reason for the previous rejection** | Client | iOS builds and submission |
+| B05 | Firebase iOS + APNs ✅ **Keys done 2026-12-16**: iOS app `com.nxt.rks` registered in Firebase, `GoogleService-Info.plist` downloaded (client holds it; add as EAS file secret), APNs key uploaded for development + production. Code gap below still open (T8.4) | Register the iOS app in Firebase → `GoogleService-Info.plist`; APNs auth key (.p8) uploaded to Firebase; confirm `google-services.json` matches `com.nxt.rks`. **Code gap found 2026-12-16:** `src/services/push.ts` uses `getDevicePushTokenAsync()`, which returns a raw APNs token on iOS, but the backend sends through Firebase Admin and needs an FCM token. Fix in T8.4 | Client (keys, steps in §17.1) + Claude (T8.4) | iOS push |
+| B06 | Apple account | Apple Developer team access (or EAS credentials), bundle ID confirmation, App Store Connect record. **Previous rejection received 2026-12-16:** iOS App 1.0 (1), submitted 2026-12-03 under team Sodhani Capital Limited, app name "Rajesh Kumar Sodhani". Rejected under **2.1 Information Needed / 2.1.0 App Completeness**, not a policy breach. Before resubmitting, put in App Review Notes: (1) a screen recording from a physical iPhone that starts at app launch and shows signup, login, account deletion and access to paid content; (2) the app's purpose and audience; (3) setup steps plus demo logins for **both user and admin**; (4) external services (Razorpay, Digio, Firebase, Google sign-in, the RKS backend); (5) regional differences or confirmation that there are none; (6) regulatory proof (SEBI registration certificate). Apple's tips also flag 3.1.1 (IAP), so B11c still applies | Client | iOS builds and submission |
 | B07 | Google Play | Play Console access, `RKS.jks` passwords + key alias, whether Play App Signing is enabled (upload key vs app signing key) | Client | Android release · **Client will handle Play Console/signing themselves (2026-12-11)** |
 | B08 | Brand assets ✅ **Closed 2026-12-11**: client decision, keep the one light PNG logo; no vector or dark logo | | | |
 | B09 | Design sign-off ✅ **Approved 2026-12-11** by the client | | | |
 | B10 | Legal content ✅ **Closed 2026-12-11**: Annexures and Audit Report removed from the app | | | |
-| B11 | Apple App Review risks | Decisions on: (a) **Sign in with Apple** (needed when Google sign-in is offered, guideline 4.8); (b) **in-app account deletion for Google accounts** (5.1.1(v)); (c) whether selling memberships/call unlocks via Razorpay is acceptable on iOS or needs In-App Purchase (3.1.1). Each may need backend work | Client + backend developer | iOS approval |
+| B11 | Apple App Review risks ✅ **Decided 2026-12-16** by the client: (a) build Sign in with Apple on iOS (T8.3); (b) Google (and Apple) accounts delete in the app, confirmed by a one-time code sent to the account's email (T8.2); (c) ~~Apple In-App Purchase for all purchases on iOS (T8.5)~~ **changed 2026-12-17 (D10):** iOS purchases open the website checkout (§13.1, T8.7); no IAP. Review risk under 3.1.1 accepted by the client. Original question: | Decisions on: (a) **Sign in with Apple** (needed when Google sign-in is offered, guideline 4.8); (b) **in-app account deletion for Google accounts** (5.1.1(v)); (c) whether selling memberships/call unlocks via Razorpay is acceptable on iOS or needs In-App Purchase (3.1.1). Each may need backend work | Client + backend developer | iOS approval |
 | B12 | Push token cleanup ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend endpoint to remove an FCM token on logout (otherwise logged-out devices keep getting pushes) | Claude (backend, after client approval) | Logout completeness |
 | B13 | Version config | Bump `LATEST_APP_VERSION` / `LATEST_APP_VERSION_CODE` on the backend at release | Backend / ops | Update banner |
 | B14 | Production keys | Razorpay **live** key, production API/socket URLs, production Digio | Client | Production build |
@@ -732,6 +776,33 @@ Tasks that depend on these are marked `⛔ BLOCKED (Bxx)` in the task list. Work
 | B18 | Signup OTP gaps ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: a **resend OTP** endpoint; let an unverified email sign up again; make login reject unverified accounts (today it doesn't check `isVerified`) | Claude (backend, after client approval) | T3.1.3 resend; signup recovery |
 | B19 | Google accounts can't change email/phone ✅ **Fixed in backend (uncommitted), awaiting client test**, see `docs/backend-changes.md` | Backend: `change-email` / `change-phone` require a password and return 500 for Google accounts. Needs an OTP- or session-based path | Claude (backend, after client approval) | T3.8.2 for Google users (hidden until fixed) |
 | B20 | **App Links (deferred by client 2026-12-16, do later)**: tapping a `rajeshkumarsodhani.com/daily-calls/<id>` link should open the call in the app when installed, else the website | (1) `android.intentFilters` with `autoVerify` for `https://rajeshkumarsodhani.com` and `https://www.rajeshkumarsodhani.com`, path prefix `/daily-calls/` in `app.config.ts` (new store build); (2) `/.well-known/assetlinks.json` on both hosts (in whichever of `/Users/safe/Documents/GitHub/rks_frontend` or `rks-website` serves `rajeshkumarsodhani.com`; check first), package `com.nxt.rks`, SHA-256 of the **Play app signing key** (Play Console → App integrity), served over https with no redirect; (3) route `/daily-calls/[id]` → `/calls/[id]` in the app; (4) iOS: `associatedDomains` + `apple-app-site-association` with the iOS submission | Client (website deploy, Play fingerprint) + Claude (app) | Shared call links opening the app |
+| B21 | EAS access to the Apple team ✅ **Done 2026-12-16**: App Store Connect API key (Admin) created; Key ID, Issuer ID and Team ID held by the client; App Store record bundle ID confirmed `com.nxt.rks` | An App Store Connect API key (Admin or App Manager) **or** an Apple ID invited to the team, so EAS can create certificates and provisioning profiles, build and submit. Confirm the App Store record's bundle ID is `com.nxt.rks` (steps in §17.1) | Client | T0.3.6, T6.2, every iOS build |
+| B22 | Sign in with Apple key ✅ **Done 2026-12-16**: capability enabled on `com.nxt.rks`; key (.p8) + Key ID held by the client | "Sign in with Apple" turned on for the App ID `com.nxt.rks`, plus a Sign in with Apple key (.p8) with its Key ID and the Team ID. The backend needs it to revoke Apple tokens when an account is deleted | Client | T8.3 release |
+| B23 | SEBI registration certificate | PDF of the SEBI registration (Research Analyst / Investment Adviser) to attach in App Review, as Apple asked for item 6 | Client | T7.2.2 |
+| B24 | ⏸ **Not needed while D10 stands (2026-12-17, iOS pays on the website).** In-App Purchase setup (2026-12-16: Paid Apps Agreement status **New**, not yet accepted; needs the Account Holder; pricing/coupon decisions sent to management) | In App Store Connect: Paid Apps Agreement signed, bank and tax details complete; an In-App Purchase key (.p8) for the backend to verify purchases; App Store Server Notifications URL set; products created once T8.5.1 decides the product list | Client | T8.5 |
+| B25 | Sign in with Apple for the website (asked 2026-12-18) | A **Services ID** (e.g. `com.nxt.rks.web`) with Sign in with Apple, grouped with the primary App ID `com.nxt.rks`, the website domain(s) and the return URL `https://<website>/auth/apple/callback` (§8.3a step 1). Send the Services ID | Client | T8.3.7 |
+
+### 17.1 iOS: how the client gets each item (B05, B21–B24)
+
+Done by an **Account Holder or Admin** of the Apple Developer team (Sodhani Capital Limited). Send `.p8` files and IDs privately (not by email in plain text, not in git); EAS stores them as secrets. A `.p8` downloads **only once**: keep a safe copy.
+
+1. **B21 EAS access** (pick one):
+   - **API key (recommended):** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → "+" → role **Admin** (EAS needs it to create certificates) → download the `.p8`; note the **Key ID** and **Issuer ID**. Also note the **Team ID** (developer.apple.com → Membership).
+   - **Or** invite the developer's Apple ID: Users and Access → "+" → role Admin (or App Manager with Certificates/Profiles access); they then sign in with `eas build` / `eas credentials`.
+   - Confirm in App Store Connect → the app → App Information that the **Bundle ID** is `com.nxt.rks`.
+2. **B22 Sign in with Apple:** developer.apple.com → Certificates, IDs & Profiles → Identifiers → `com.nxt.rks` → tick **Sign In with Apple** → Save. Then Keys → "+" → name "RKS Sign in with Apple" → tick Sign In with Apple → Configure → primary App ID `com.nxt.rks` → Register → download the `.p8`; send the Key ID.
+3. **B05 APNs key + Firebase iOS app:**
+   - developer.apple.com → Keys → "+" → tick **Apple Push Notifications service (APNs)** → environment "Sandbox & Production" → download the `.p8`, note the Key ID. (One key can carry both APNs and Sign in with Apple, but separate keys are easier to rotate.)
+   - Firebase console → project `rajesh-kumar-sodhani-afb50` → Project settings → Add app → iOS → bundle ID `com.nxt.rks`, App Store ID `6840279679` → download **`GoogleService-Info.plist`** (skip the SDK steps).
+   - Same project → Project settings → Cloud Messaging → Apple app configuration → **APNs Authentication Key** → upload the APNs `.p8` with Key ID + Team ID.
+4. **B23 SEBI certificate:** PDF of the SEBI registration certificate (number, entity name, validity), plus any document linking the registration to Sodhani Capital Limited / Rajesh Kumar Sodhani. Attached in App Review Information.
+5. **B24 In-App Purchase:**
+   - App Store Connect → Business (Agreements, Tax, and Banking) → sign the **Paid Apps Agreement**, add bank account and tax forms (status must be Active).
+   - Users and Access → Integrations → **In-App Purchase** → generate key → download the `.p8`, note the Key ID (the backend uses it with the Issuer ID to verify purchases).
+   - The app → App Information → **App Store Server Notifications**: Production + Sandbox URL (we provide the backend URL, T8.5.4), Version 2.
+   - Users and Access → Sandbox → Test Accounts: create one sandbox Apple account for testing.
+   - Products are created after T8.5.1 decides the list.
+6. **B15 demo accounts:** one user (with an active membership and an unlocked call) and one admin on the production backend, for the review notes.
 
 ---
 
@@ -858,7 +929,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.1.3 (2026-12-10) Signup → Verify OTP (expiry countdown; resend via `/auth/resend-otp`)
 - [x] T3.1.4 (2026-12-10) Forgot password → Reset password
 - [x] T3.1.5 (2026-12-11) Google sign-in: `@react-native-google-signin/google-signin`, "Continue with Google" on Sign In and Create Account (`src/features/auth/GoogleSignIn.tsx`) → `POST /auth/google`. Android dev build tested: signed in as a Google test user. iOS untested (needs B06). Cloud consent screen still in Testing; publish before release
-- [ ] T3.1.6 Sign in with Apple, if decided ⛔ BLOCKED (B11)
+- [ ] T3.1.6 Sign in with Apple: decided 2026-12-16, tracked as T8.3
 - [x] T3.1.7 (2026-12-10) Logout (clear session, cache, socket, push token via `/auth/fcm-token/remove`)
 
 **3.2 Landing and Dashboard**
@@ -886,7 +957,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 
 **3.5 Payments**
 - [x] T3.5.1 Razorpay native module + Expo config plugin; test on Android. `react-native-razorpay` 3.0.0 (new architecture), ProGuard rules via `expo-build-properties`; dev client rebuilt.
-- [ ] T3.5.2 Razorpay on iOS ⛔ BLOCKED (B06)
+- [ ] ~~T3.5.2 Razorpay on iOS~~: dropped 2026-12-16. iOS pays on the website (§13.1, T8.7, decided 2026-12-17); Razorpay stays Android-only in the app
 - [x] T3.5.3 Create order → checkout → verify → success/failure screens. `usePay` + `/payment-result`; tested in test mode: cancel (toast), call unlock, plan subscription (result screen, invoice email, renewal extends the expiry).
 - [~] T3.5.4 Pending-verification recovery after app kill. Built: payment saved on the device from order to verify, re-verified on app start/resume, dropped after 7 days or if never paid. Not yet tested by killing the app between Razorpay success and verify.
 - [ ] T3.5.5 Production go-ahead ⛔ BLOCKED (B14; B01 fix must be committed + deployed)
@@ -908,7 +979,7 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [x] T3.8.2 Change email / phone / password
 - [x] T3.8.3 Appearance (theme toggle)
 - [x] T3.8.4 Delete account (email accounts)
-- [ ] T3.8.5 Delete account for Google accounts ⛔ BLOCKED (B11)
+- [ ] T3.8.5 Delete account for Google accounts: decided 2026-12-16 (email code), tracked as T8.2
 - [x] T3.8.6 Contact / Support + social links
 - [x] T3.8.7 (2026-12-11) Annexure A/B/C and Audit Report removed from the app (client decision): menu rows and `src/app/legal` deleted
 
@@ -967,14 +1038,80 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 - [ ] T7.1.5 Bump backend `LATEST_APP_VERSION(_CODE)` ⛔ BLOCKED (B13)
 
 **7.2 iOS (first approved submission)**
-- [ ] T7.2.1 Resolve App Review risks ⛔ BLOCKED (B11)
-- [ ] T7.2.2 App Store Connect metadata, privacy nutrition labels, screenshots, review notes + demo account ⛔ BLOCKED (B06, B15)
+- [ ] T7.2.1 Resolve App Review risks: decided 2026-12-16 (B11), work is Phase 8
+- [ ] T7.2.2 App Store Connect metadata, privacy nutrition labels, screenshots, review notes (all 6 items Apple asked for, see B06) + demo **user and admin** accounts, the user one with paid content unlocked ⛔ BLOCKED (B15, B23)
+- [ ] T7.2.2a Screen recording on a physical iPhone: launch → signup → login → paid content (and buying it on the website checkout with a Razorpay test payment, §13.1) → account deletion
 - [ ] T7.2.3 TestFlight internal testing
 - [ ] T7.2.4 Submit for review
 
 **7.3 After launch**
 - [ ] T7.3.1 Monitor crashes and payment verification failures for 2 weeks
 - [ ] T7.3.2 Retire `rks_mobile` (archive the repository, keep it for reference)
+
+### Phase 8: iOS release work (decided 2026-12-16, branch `feature/ios-release` in the app and in `rks_backend`)
+
+Previous submission (iOS App 1.0 (1)) was rejected under 2.1 Information Needed (see B06). Backend changes stay uncommitted for the client to test (as Phase B) and stay compatible with Android 1.19+ and the websites; log each in `docs/backend-changes.md`.
+
+**8.1 iOS basics**
+- [x] T8.1.1 (2026-12-17) `ios.config.usesNonExemptEncryption: false`; `ios.buildNumber` bumped per upload (same routine as `versionCode`)
+- [~] T8.1.2 iOS Simulator build on this Mac (no Apple account needed): layout, safe areas, keyboard, dark mode, iOS-only bugs. **2026-12-17:** builds and runs (iPhone 17 Simulator, iOS 27, local backend over http on the LAN IP works without ATS changes). Checked as guest: Home, side bar, Plans (data from the local backend), Sign In sheet with keyboard, dark mode. Found: the side bar stays open behind the Sign In sheet (visible on iOS because the sheet doesn't cover the whole screen); close the drawer before opening it. Signed-in screens still to check. Local iOS setup: Homebrew + `brew install cocoapods`; run `pod install` with `LANG=en_US.UTF-8` (CocoaPods 1.17 fails without a UTF-8 locale); `npx expo run:ios --device <UDID>`
+- [x] T8.1.3 (2026-12-17, no change needed: Expo generates an app-level `PrivacyInfo.xcprivacy` with UserDefaults CA92.1/C56D.1, FileTimestamp C617.1, SystemBootTime 35F9.1; Firebase/Google, Razorpay, AsyncStorage, React Native and the Expo modules ship their own; expo-video and expo-sharing only use UserDefaults. The App Store privacy labels are separate, T7.2.2) Privacy manifests: check the native libraries ship `PrivacyInfo.xcprivacy`; add app-level entries via `ios.privacyManifests` if needed
+- [ ] T8.1.4 First EAS development build on a real iPhone (= T0.3.6); B21 done
+
+**8.2 Account deletion for Google (and Apple) accounts, email code (B11b)**
+- [x] T8.2.1 (2026-12-17, uncommitted, 3 tests) Backend: `POST /auth/delete-account` accepts `{ otp }` from `POST /auth/action-otp` for accounts without a password; email accounts keep the password path (Android 1.19+ unchanged)
+- [x] T8.2.2 (2026-12-17, uncommitted, 4 tests; `POST /auth/google` with `restoreDeletion: true`, app asks first) Backend: restore a pending deletion for Google/Apple accounts by signing in again with Google/Apple (today `cancelAccountDeletion` needs email + password)
+- [x] T8.2.3 (2026-12-17; Google sign-in during the window opens Restore Account with the ID token in memory) App: Delete Account screen sends a code and asks for it (replaces "contact support"); restore offered on Google/Apple sign-in during the 48 h window
+- [~] T8.2.4 Tests (backend `npm test`: 54 pass) + device test. **Simulator passed 2026-12-18** (Google account safe.fintech3105): Delete Account → Send Code → code from the email → deleted, signed out, `pending_deletion` 48 h; Continue with Google → Restore your account → Restore Account → signed in, `active`. Google sign-in itself works on iOS. Fixed on the way: `GoogleSignIn.tsx` treated every backend error as a Google error (the library's `isErrorWithCode` matches any error with a `code`), so "scheduled for deletion" and "uses a password" showed "Google sign-in did not work"; the picker and the backend call now have separate error handling. Still to do: real iPhone (step 5)
+
+**8.3 Sign in with Apple (B11a), iOS + website (not Android)**
+
+**8.3a Website Sign in with Apple (T8.3.7), process agreed 2026-12-18.** The iOS app and the website share one Apple "group" (primary App ID `com.nxt.rks`), so a person gets the same Apple ID (`sub`) and the same relay email on both and lands in the same RKS account.
+1. Client (B25), developer.apple.com → Identifiers → "+" → **Services IDs** → e.g. `com.nxt.rks.web`, description "RKS Website" → tick Sign In with Apple → Configure: primary App ID `com.nxt.rks`; Domains: the website's live domain(s) (e.g. `www.rajeshkumarsodhani.com` and the `rks_frontend` host); Return URL: `https://<website>/auth/apple/callback` (https only, no localhost). The existing key `T726UJ6FK6` works for the website too
+2. Backend: `POST /auth/apple` accepts the identity token audience `com.nxt.rks` **or** the Services ID (`APPLE_CLIENT_IDS`); the code exchange and revoke use the `client_id` the token was issued to, plus `redirect_uri` for web codes. Tests
+3. Website (`rks_frontend`): Apple's JS SDK (`appleid.auth.js`) in popup mode with the Services ID, scope `name email`, `state` against CSRF → `POST /auth/apple` with the id token, code and name (first time only). "Continue with Apple" next to Google on login and signup, Apple's black/white button style. Handle the same responses as the app (`EMAIL_USES_PASSWORD`, `EMAIL_USES_GOOGLE`, `ACCOUNT_PENDING_DELETION` → restore, `ACCOUNT_DELETED`); hide relay emails like the app (T8.3.5); Apple accounts have no password (no change email / password)
+4. Test on a public https address listed in the Services ID (a Vercel preview domain or a tunnel), since Apple refuses localhost. Check: sign in on the web with the same Apple ID used on the iPhone → same account
+5. Android: no Apple button (decided 2026-12-18). Apple accounts can't sign in on Android; support answer: use the iPhone or the website
+- [x] T8.3.1 (2026-12-18, uncommitted, 7 tests + 8 token tests; `src/config/appleAuth.js`, details in `docs/backend-changes.md`) Backend: `provider` enum gains `apple`, `appleId` field + partial unique index (like `googleId`); `POST /auth/apple` verifies the Apple identity token (Apple JWKS, `aud` = `com.nxt.rks`), handles "Hide My Email" relay addresses and name sent only on first sign-in, same pending-deletion handling as Google
+- [x] T8.3.2 (2026-12-18, uncommitted, 1 test; code → refresh token stored at sign-in, revoked in the background when deletion is requested; env `APPLE_KEY_ID` `T726UJ6FK6` + `APPLE_KEY_PATH`, Apple accepted the client secret) Backend: on account deletion, revoke the Apple token via Apple's REST API; B22 done
+- [x] T8.3.3 (2026-12-18: `src/features/auth/AppleSignIn.tsx`, "Continue with Apple" under Google on Sign In / Create Account, black on light and white on dark, 52 pt, 16 radius; Restore Account handles Apple; Profile / Change Phone treat Apple like Google. **Simulator passed 2026-12-18** (Apple ID with Hide My Email): sign in, delete with the emailed code, restore by signing in with Apple again; still to do on a real iPhone (step 5)) App: `expo-apple-authentication`, `ios.usesAppleSignIn: true`, Apple button on Sign In and Create Account (iOS only, Apple's button style)
+- [x] T8.3.5 (2026-12-18, `src/features/auth/appleEmail.ts`) Apple users who hid their email see no email: sidebar and Profile show nothing; "code sent to" / "invoice sent to" messages say "your email". Users who shared their real email still see it. Admin screens show the stored relay address
+- [x] T8.3.6 (2026-12-18; backend `/admin/all-user` adds `provider`, `eSignName`, `eSignPhone`, uncommitted) Admin User Status: "Apple" badge, phone falls back to the e-sign phone, e-sign name shown; user detail adds Signed in with / E-sign name / E-sign phone; Excel export adds the same columns. The admin website (`rks_admin`) follows later: `docs/admin-website-changes.md`
+- [ ] T8.3.7 Sign in with Apple on the website (`rks_frontend`), not on Android (decided 2026-12-18). Steps in §8.3a below ⛔ BLOCKED (B25)
+- [ ] T8.3.4 (postponed to the production release, decided 2026-12-18; client step: developer.apple.com → Services → Sign in with Apple for Email Communication → register the sender email/domain used in production SMTP, SPF required) Relay emails: confirm OTP / invoice emails reach `privaterelay.appleid.com` (sender domain registered with Apple)
+
+**8.4 iOS push token (B05)**
+Decided 2026-12-17: **the backend sends iOS pushes straight to Apple (APNs)**; the app keeps the raw APNs token from expo-notifications. Not React Native Firebase: v27 needs dynamic frameworks for every pod and clashes with expo-notifications' tap handling. Details in `docs/backend-changes.md` ("iOS push straight to Apple").
+- [x] T8.4.1 (2026-12-17) App: iOS registers its APNs token with `pushService: 'apns'` and `apnsEnvironment` (`expo-application`; no profile → production on a device, development in the Simulator); `pushData` reads the APNs payload (`trigger.payload`) on iOS so taps open the call. Android path unchanged
+- [x] T8.4.2 (2026-12-17) Backend (uncommitted): `src/config/apns.js` (HTTP/2 + ES256 provider token, sandbox/production host per token, dead-token cleanup), `sendMulticastNotification` routes `apns` tokens to Apple and the rest to FCM; `fcmTokenDetails.pushService/apnsEnvironment`; 7 tests (48 total pass). Env `APNS_KEY_ID`, `APNS_TEAM_ID` (`9JJ82NJS58`), `APNS_KEY_P8`/`APNS_KEY_PATH`; key accepted by Apple on both hosts
+- [~] T8.4.3 **Simulator passed 2026-12-17** (iPhone 17, iOS 27, local backend, user anujtiwari31135): token saved as `pushService: apns`, `apnsEnvironment: development`; Apple accepted every send; in the foreground the in-app toast shows, in the background the system banner shows, and tapping the banner opened the pushed call. **2026-12-18** (Apple relay test user): pushes reach it after adding its address to `PUSH_TEST_EMAILS` (local backend only pushes to test emails outside production); live calls/messages update on Calls and now also on Home (Home had no live listener; shared rooms are now reference-counted in `src/services/socket.ts`). Still to do on a real iPhone (step 5, production APNs from TestFlight): admin posts a call → push → tap opens the call; B05 keys + B21 done
+
+**8.5 ~~Apple In-App Purchase (B11c), iOS only~~: superseded 2026-12-17 by 8.7 (D10). Kept for reference; do not build.**
+- [ ] ~~T8.5.1~~ Decide the product model with the client: (a) memberships as auto-renewable or non-renewing subscriptions (one product per plan × duration); (b) call unlocks have admin-set prices, but IAP needs products made in advance, so use price-tier consumables (e.g. "Call unlock ₹499") and map each call's price to a tier; (c) coupons don't apply on iOS (Apple offer codes instead?); (d) prices come from Apple's INR price points; tax and invoicing are handled under Apple's agreement (client's accountant to confirm)
+- [ ] ~~T8.5.2~~ App: IAP library (check current Expo SDK 58 options), purchase flow on iOS replacing Razorpay, pending-transaction recovery, "Restore purchases"
+- [ ] ~~T8.5.3~~ Backend: verify transactions with the App Store Server API ⛔ BLOCKED (B24), grant the same membership / call unlock as Razorpay, store the original transaction ID (no double grants)
+- [ ] ~~T8.5.4~~ Backend: App Store Server Notifications V2 endpoint (renewals, expiry, refunds)
+- [ ] ~~T8.5.5~~ Sandbox testing on a real iPhone with a sandbox Apple account
+
+**8.6 Resubmission**
+- [ ] T8.6.1 TestFlight internal build, full regression on iPhone (user + admin)
+- [ ] T8.6.2 Recording + review notes (T7.2.2, T7.2.2a), SEBI certificate attached (B23), then resubmit in the existing App Store record
+
+**8.7 iOS web checkout (D10, §13.1), iOS only; Android unchanged**
+- [x] T8.7.1 (2026-12-19, tested locally; 5-minute single-use code, hashed, target checked by the price quote, 10 redeems/min per IP) Backend: `WebHandoff` model (`codeHash`, `userId`, `target`, `expiresAt` with TTL index, `usedAt`); `POST /auth/web-handoff` (protected) returns a one-time code for a call or membership target; `POST /auth/web-handoff/redeem` (public, rate-limited) returns a normal JWT + target; same active-account and `tokenVersion` rules as `protect`. Uncommitted, logged in `docs/backend-changes.md`
+- [x] T8.7.2 (2026-12-19, 13 tests in `webHandoff.controller.test.js`, in `npm test`, 83/83 pass) Backend tests: valid redeem, reuse refused, expired refused, unknown refused, deactivated account refused, target comes from the stored record
+- [x] T8.7.3 (2026-12-19, branch `feature/ios-checkout` in rks_frontend, committed (aa81a5f, a1d4f89), not pushed; client asked: after paying, the call is shown on the website; Return to app → `rks://calls` (call) or `rks://plan-chat/<plan>` (membership); tested locally: code login + strip, call quote + Razorpay test checkout opens, reused code → login, membership → `/subscribe` with duration preselected, success screen → `rks://`. Not yet tested: e-sign redirect, KYC modal, a completed payment (T8.7.6)) Website (`rks_frontend`): new `/ios-checkout` page: read and strip the code, redeem, `setToken()`, e-sign / KYC pre-checks, existing Razorpay checkout for the target, "Already unlocked" state, success screen with Return to app (`rks://`); fallback to normal login when the code fails; `Referrer-Policy: no-referrer`
+- [x] T8.7.4 (2026-12-19, tested in the Simulator: Unlock Call → Safari checkout signed in; Subscribe → duration picker + "Continue on Website" → website form with that duration; Cancel → back to the app. `src/features/payments/webCheckout.ts`; setting `EXPO_PUBLIC_CHECKOUT_URL` (local: `http://localhost:8082`, Simulator only); **production value still needed in EAS env**) App (open `<website>/ios-checkout?code=<code>&type=call&callId=<id>` or `&type=membership&plan=<name>&duration=<monthly|quarterly|halfYearly|yearly>`; the target in the URL is the fallback when the code fails): on iOS, the call unlock and membership buy buttons request a handoff code and open Safari (`Linking.openURL`); Razorpay hidden on iOS; neutral button text; error message if the code request fails
+- [x] T8.7.5 (2026-12-19, `useRefreshAfterWebCheckout` in the root layout: for 30 min after a website checkout opens, every return to the app (foreground or rks:// link, counted once) refetches /auth/me, dashboard, memberships, calls feed + call details and plan chats; tested in the Simulator via Metro log; not yet seen after a real payment) App: refetch `/auth/me`, memberships and the open call when the app returns to the foreground (and on `rks://` return)
+- [x] T8.7.9 Phone-only Apple Accounts (found 2026-12-19: no `email` claim at all, so sign-in failed with APPLE_EMAIL_MISSING). **Decided 2026-12-21:** create the account without an email and ask for one only when a feature needs it (paying: the invoice is emailed). Backend: `email` optional for Apple, `unique_active_email_v2` index (run `migrateUserIndexes.js` per database), `POST /auth/add-email` + `/verify`, `EMAIL_REQUIRED` on create-order / web-handoff / action-otp, delete account and change phone confirm with a fresh Apple token. App: Add Email screen (`/account/add-email`) in the purchase gate and Profile; Delete Account / Change Phone use "Confirm with Apple" for these accounts; admin screens show "No email". See `docs/backend-changes.md`.
+  - [x] (2026-12-21) Real iPhone, phone-only Apple ID: sign-up works; Add Email from Profile works (code + save); Apple's name is saved (it arrives only on the first sign-in after Settings → Sign in with Apple → RKS → Stop Using, which can take a few minutes to apply); call unlock via the website checkout paid with Razorpay test, invoice emailed
+  - [x] (2026-12-21) Unlock on an account with no email opens Add Email first, then checkout; Change Phone and Delete Account with "Confirm with Apple" work
+- [ ] T8.7.8 ⏸ **Pending (client, 2026-12-19):** production checkout website is `https://try.rajeshkumarsodhani.com` (already in backend CORS). Deploy `rks_frontend` branch `feature/ios-checkout` there (not to the live main branch), then set `EXPO_PUBLIC_CHECKOUT_URL=https://try.rajeshkumarsodhani.com` in EAS env for preview + production
+- [x] T8.7.6 (2026-12-21, all passed) End-to-end on a real iPhone against the test backend: call unlock and membership purchase with a Razorpay test payment, return to app, content unlocked; expired / reused code falls back to login
+  - [x] (2026-12-21) Call unlock: app → Safari `/ios-checkout?type=call&callId=…` → Razorpay test payment → unlocked, invoice emailed
+  - [x] (2026-12-21) Return to the app shows the call unlocked; membership purchase works and shows in My Memberships; expired and reused codes ask the user to log in
+- [x] T8.7.10 Apple review demo accounts (isDemo: read-only demo admin, locked demo user, seedDemoAccounts.js). Tested on test DB 2026-12-22. Run the seed on production at release; see docs/release-and-demo-accounts.md
+- [ ] T8.7.7 Review notes: describe the website checkout honestly; have the reader-style fallback (no purchase button on iOS) ready if Apple rejects under 3.1.1
 
 **Rough total:** ≈ 47 working days of development, plus store review time and time waiting on blockers.
 
@@ -1004,6 +1141,12 @@ Estimates are rough working days for one developer. Each phase ends with a **dem
 | 2026-12-15 | Next Play internal-testing upload is 1.21 (versionCode 22): composer, splash, auto-close verification | Client |
 | 2026-12-16 | After 1.21 (23) went live on Play: admins use a bottom tab bar (Admin, Post Call, My Profile) instead of the side bar; users keep the side bar | Client |
 | 2026-12-16 | Admin Post Call: tapping a call adds Copy Link (title + `rajeshkumarsodhani.com/daily-calls/<id>`, as in 1.19) and Share; call Title field is multi-line; prod launcher name is "Rajesh Sodhani" | Client |
+| 2026-12-16 | iOS: Apple In-App Purchase for all iOS purchases (no Razorpay, no web link); Sign in with Apple on iOS; Google/Apple accounts delete with an email code; fix the iOS push token. Work on branch `feature/ios-release` (app + backend), Phase 8. Previous iOS rejection was 2.1 Information Needed | Client |
 | 2026-12-16 | App Links (open shared call links in the app) deferred, logged as B20. Forms get a keyboard-aware scroll; attachment upload failures say the file may be too large; "+" on Post Call offers Post Call or Message with files | Client |
 | 2026-12-16 | Play upload **1.22 (versionCode 24)** built on EAS (production profile): admin tabs, Copy Link/Share, multi-line title, auth placeholders, keyboard-aware forms, Message with files, launcher name "Rajesh Sodhani". After it is live: backend `LATEST_APP_VERSION=1.22`, `LATEST_APP_VERSION_CODE=24` (B13) | Client |
+| 2026-12-17 | iOS payments move to the website (D10): iOS opens a new `rks_frontend` page `/ios-checkout` in Safari, signed in with a one-time handoff code (§13.1, Phase 8.7); Android keeps in-app Razorpay. Replaces the 2026-12-16 Apple In-App Purchase decision (B11c, T8.5 superseded, B24 on hold). Client accepts the App Review risk under 3.1.1 | Client |
+| 2026-12-17 | iOS work order, tested in the Xcode iOS Simulator first (local backend + app in the Simulator): (1) local setup + iOS basics (T8.1.1–T8.1.3), (2) push (T8.4), (3) account deletion (T8.2) then Sign in with Apple (T8.3), (4) website payment (T8.7), (5) deploy, real-iPhone test (T8.1.4, T8.6.1), recording, review notes, submit (T8.6.2) | Client |
+| 2026-12-17 | iOS push: backend sends straight to Apple (APNs) with the existing APNs key; the app keeps the raw APNs token (no React Native Firebase). T8.4.1/T8.4.2 done | Client |
+| 2026-12-18 | Sign in with Apple: "Hide My Email" relay addresses are accepted as the account email (Apple guideline 4.8 forbids requiring the real one); users identified by `appleId`, the relay email (unique) and KYC / e-sign details. Apple users who hid their email see no email in the app; admins see the relay address with an "Apple" badge, phone and e-sign name. Admin website changes are logged in `docs/admin-website-changes.md` for later. Relay email delivery (T8.3.4) is done at the production release. Apple sign-in comes to the website (T8.3.7), not Android | Client |
 | | | |
+| 2026-12-21 | Phone-only Apple Accounts: create the account without an email; ask for one only when needed (payments), via Add Email with a code (T8.7.9) | Client |

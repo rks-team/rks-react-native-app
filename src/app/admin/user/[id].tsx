@@ -4,8 +4,11 @@ import { View } from 'react-native';
 import { Badge, Card, EmptyState, Header, Heading, InfoRow, Label, Screen, Text } from '@/components/ui';
 import { AdminOnly } from '@/components/navigation/Guards';
 import { rememberedUser } from '@/features/admin/adminCache';
+import { isAppleRelayEmail } from '@/features/auth/appleEmail';
 import { formatDate, formatDateTime, formatPaise, formatRupees } from '@/lib/format';
 import { useTheme } from '@/theme';
+
+const PROVIDER_LABEL = { email: 'Email', google: 'Google', apple: 'Apple' } as const;
 
 const DURATION: Record<string, string> = {
   monthly: 'Monthly',
@@ -37,11 +40,21 @@ export default function UserDetailScreen() {
           <>
             <View style={{ gap: spacing.xxs }}>
               <Heading variant="title">{u.name}</Heading>
-              <Text color="muted">{u.email}</Text>
+              <Text color="muted" selectable>
+                {u.email || 'No email yet (Apple account without one)'}
+              </Text>
+              {isAppleRelayEmail(u.email) ? (
+                <Text variant="small" color="muted">
+                  Hidden by Apple: mail sent here is forwarded to the user.
+                </Text>
+              ) : null}
             </View>
             <Card style={{ gap: spacing.xxs }}>
               <Label>Profile</Label>
+              <InfoRow label="Signed in with" value={PROVIDER_LABEL[u.provider ?? 'email']} />
               <InfoRow label="Mobile" value={u.mobileNumber || '—'} />
+              <InfoRow label="E-sign name" value={u.eSignName || '—'} />
+              <InfoRow label="E-sign phone" value={u.eSignPhone || '—'} />
               <InfoRow label="PAN" value={u.panNumber || '—'} />
               <InfoRow label="Date of birth" value={u.dob || '—'} />
               <InfoRow label="Address" value={u.address || '—'} />

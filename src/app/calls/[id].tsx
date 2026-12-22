@@ -27,12 +27,14 @@ import {
 import { AttachmentList } from '@/features/calls/Attachments';
 import { CallCheckoutSheet } from '@/features/calls/CallCheckoutSheet';
 import { usePay } from '@/features/payments/usePay';
+import { openWebCheckout, usesWebCheckout } from '@/features/payments/webCheckout';
 import { isFree } from '@/features/calls/callUtils';
 import { usePurchaseGate } from '@/features/purchase/usePurchaseGate';
 import { formatDateTime, formatRupees } from '@/lib/format';
 import { usePendingActionStore } from '@/store/pendingAction';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
+import { visibleEmail } from '@/features/auth/appleEmail';
 
 /**
  * T3.3.2 Call details (flows §6.2) and T3.3.5 the unlock flow (flows §7):
@@ -56,7 +58,14 @@ export default function CallDetailsScreen() {
     setStarting(true);
     try {
       const result = await gate({ kind: 'call', callId: id });
-      if (result === 'ready') {
+      if (result === 'ready' && usesWebCheckout) {
+        // iOS (T8.7.4): pay on the website in Safari; the app refetches when it comes back.
+        const web = await openWebCheckout({ kind: 'call', callId: id });
+        if (web === 'already-unlocked') {
+          refreshAfterUnlock();
+          toast.info('This call is already unlocked.');
+        }
+      } else if (result === 'ready') {
         setCheckoutOpen(true);
         sheetRef.current?.present();
       } else if (result === 'error') {
@@ -130,7 +139,7 @@ export default function CallDetailsScreen() {
       )}
       <SebiLine />
 
-      {call.data && !call.data.isUnlocked ? (
+      {call.data && !call.data.isUnlocked && !usesWebCheckout ? (
         <CallCheckoutSheet
           ref={sheetRef}
           callId={id}
@@ -149,7 +158,7 @@ export default function CallDetailsScreen() {
             if (status === 'success') {
               refreshAfterUnlock();
               toast.success(
-                `Call unlocked. Invoice sent to ${useSessionStore.getState().user?.email ?? 'your email'}.`,
+                `Call unlocked. Invoice sent to ${visibleEmail(useSessionStore.getState().user) ?? 'your email'}.`,
               );
             } else if (status === 'failed' || status === 'pending') {
               sheetRef.current?.dismiss();

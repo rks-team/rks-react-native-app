@@ -13,6 +13,7 @@ import { useSignOut } from '@/features/auth/useSignOut';
 import { useLiveQuizEnabled, useWeeklyQuizVisible } from '@/store/featureVisibility';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
+import { visibleEmail } from '@/features/auth/appleEmail';
 
 import { useDoubleBackToExit } from './useDoubleBackToExit';
 
@@ -85,9 +86,11 @@ export function DrawerContent(props: DrawerContentComponentProps) {
               <Text variant="bodyMedium" numberOfLines={1}>
                 {user.name}
               </Text>
-              <Text variant="small" color="muted" numberOfLines={1}>
-                {user.email}
-              </Text>
+              {visibleEmail(user) ? (
+                <Text variant="small" color="muted" numberOfLines={1}>
+                  {visibleEmail(user)}
+                </Text>
+              ) : null}
             </View>
           ) : (
             <Button title="Sign In" arrow size="sm" onPress={() => router.push('/sign-in' as Href)} />

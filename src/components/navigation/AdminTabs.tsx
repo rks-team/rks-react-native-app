@@ -1,7 +1,9 @@
 import { type BottomTabBarProps, type BottomTabHeaderProps, Tabs } from 'expo-router/tabs';
 import { useCallback } from 'react';
+import { View } from 'react-native';
 
-import { TabBar, type TabItem } from '@/components/ui';
+import { TabBar, type TabItem, Text } from '@/components/ui';
+import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
 
 import { ScreenHeader } from './DrawerHeader';
@@ -45,11 +47,30 @@ function AdminTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBa
 function AdminTabHeader({ options, route }: BottomTabHeaderProps) {
   const { colors } = useTheme();
   const title = typeof options.title === 'string' ? options.title : route.name;
+  const isDemo = useSessionStore((s) => s.user?.isDemo === true);
   return (
-    <ScreenHeader
-      title={title}
-      right={options.headerRight ? options.headerRight({ tintColor: colors.ink, canGoBack: false }) : null}
-    />
+    <>
+      <ScreenHeader
+        title={title}
+        right={options.headerRight ? options.headerRight({ tintColor: colors.ink, canGoBack: false }) : null}
+      />
+      {isDemo ? <DemoBanner /> : null}
+    </>
+  );
+}
+
+/** Apple App Review demo admin: the server refuses every change (DEMO_READ_ONLY). */
+function DemoBanner() {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="text"
+      style={{ backgroundColor: colors.goldSoft, paddingHorizontal: 16, paddingVertical: 8 }}
+    >
+      <Text variant="small" align="center">
+        Demo admin – read only. Changes are turned off.
+      </Text>
+    </View>
   );
 }
 

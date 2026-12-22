@@ -27,6 +27,7 @@ import {
   toast,
 } from '@/components/ui';
 import { usePay } from '@/features/payments/usePay';
+import { openWebCheckout, usesWebCheckout } from '@/features/payments/webCheckout';
 import { DURATION_LABEL, isDuration, offeredDurations } from '@/features/plans/planUtils';
 import {
   type Billing,
@@ -68,19 +69,23 @@ export default function SubscribeScreen() {
 
   const header = <Header title="Subscribe" back />;
 
-  if (!signedIn || !verified) {
+  // T8.7.9: phone-only Apple accounts have no email; the invoice needs one.
+  const needsEmail = signedIn && verified && !user?.email;
+  if (!signedIn || !verified || needsEmail) {
     return (
       <Screen edges={['bottom']} header={header}>
         <Card padded={false}>
           <EmptyState
-            icon="shield-checkmark-outline"
-            title={signedIn ? 'Verification needed' : 'Sign in to subscribe'}
+            icon={needsEmail ? 'mail-outline' : 'shield-checkmark-outline'}
+            title={needsEmail ? 'Add your email' : signedIn ? 'Verification needed' : 'Sign in to subscribe'}
             message={
-              signedIn
-                ? 'SEBI rules require a one-time investor verification before your first purchase.'
-                : undefined
+              needsEmail
+                ? 'Your invoice is emailed to you, so add an email before paying.'
+                : signedIn
+                  ? 'SEBI rules require a one-time investor verification before your first purchase.'
+                  : undefined
             }
-            actionLabel={signedIn ? 'Verify Now' : 'Sign In'}
+            actionLabel={needsEmail ? 'Add Email' : signedIn ? 'Verify Now' : 'Sign In'}
             onAction={() => void gate({ kind: 'plan', planName, duration })}
           />
         </Card>
@@ -119,6 +124,19 @@ export default function SubscribeScreen() {
     );
   }
 
+  if (usesWebCheckout) {
+    return (
+      <WebSubscribe
+        planName={plan.name}
+        description={plan.description}
+        offered={offered}
+        duration={duration}
+        onDuration={setChosen}
+        header={header}
+      />
+    );
+  }
+
   return (
     <SubscribeForm
       planName={plan.name}
@@ -128,6 +146,91 @@ export default function SubscribeScreen() {
       onDuration={setChosen}
       header={header}
     />
+  );
+}
+
+/**
+ * T8.7.4 iOS: no in-app payment. The user picks the duration here; billing, coupon and payment
+ * happen on the website (/ios-checkout → /subscribe) in Safari.
+ */
+function WebSubscribe({
+  planName,
+  description,
+  offered,
+  duration,
+  onDuration,
+  header,
+}: {
+  planName: string;
+  description: string;
+  offered: Duration[];
+  duration: Duration;
+  onDuration: (d: Duration) => void;
+  header: ReactNode;
+}) {
+  const { spacing } = useTheme();
+  const [opening, setOpening] = useState(false);
+
+  async function continueOnWebsite() {
+    setOpening(true);
+    try {
+      await openWebCheckout({ kind: 'plan', planName, duration });
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <Screen
+      edges={['bottom']}
+      header={header}
+      contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxxl }}
+      footer={
+        <View style={{ paddingHorizontal: spacing.screen, paddingTop: spacing.sm, gap: spacing.xs }}>
+          <Button
+            title="Continue on Website"
+            arrow
+            fullWidth
+            loading={opening}
+            onPress={() => void continueOnWebsite()}
+          />
+        </View>
+      }
+    >
+      <View style={{ gap: spacing.xs }}>
+        <Label>Membership</Label>
+        <Heading variant="title">{planName}</Heading>
+        {description ? <Text color="muted">{description}</Text> : null}
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        <Label>Duration</Label>
+        {offered.length > 1 ? (
+          <View style={[styles.wrap, { gap: spacing.xs }]}>
+            {offered.map((d) => (
+              <Pill
+                key={d}
+                label={DURATION_LABEL[d]}
+                selected={d === duration}
+                onPress={() => onDuration(d)}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text>{DURATION_LABEL[duration]}</Text>
+        )}
+      </View>
+
+      <Card style={{ gap: spacing.xs }}>
+        <Label>How it works</Label>
+        <Text color="muted">
+          Billing details and coupons are completed on our website in Safari, with the account you use here.
+          When you are done, tap Return to the RKS app and your membership shows here.
+        </Text>
+      </Card>
+
+      <SebiLine />
+    </Screen>
   );
 }
 

@@ -8,6 +8,8 @@ export type Purchase =
   { kind: 'call'; callId: string } | { kind: 'plan'; planName: string; duration?: Duration };
 
 export const VERIFICATION_ROUTE = '/verification' as Href;
+/** T8.7.9: accounts without an email (phone-only Apple IDs) add one before paying. */
+export const ADD_EMAIL_ROUTE = '/account/add-email' as Href;
 
 /** PAN + DOB (KYC) and signed agreement (e-sign) = one-time investor verification (flows §7.2). */
 export function verificationStatus(user: Me | null) {
@@ -25,12 +27,15 @@ function toPendingAction(p: Purchase): PendingAction {
 /**
  * T2.3.4 (flows §7): the gate every purchase passes before checkout.
  * 1. signed in? (auth gate, resumes after sign-in)  2. fresh /auth/me  3. KYC + e-sign done?
+ * 4. has an email? (T8.7.9: the invoice is emailed; phone-only Apple accounts add one here)
  * Resolves 'ready' when checkout may open; otherwise it has already navigated to the next step.
  */
 export function usePurchaseGate() {
   const requireAuth = useRequireAuth();
 
-  return async (purchase: Purchase): Promise<'ready' | 'needs-auth' | 'needs-verification' | 'error'> => {
+  return async (
+    purchase: Purchase,
+  ): Promise<'ready' | 'needs-auth' | 'needs-verification' | 'needs-email' | 'error'> => {
     const pending = toPendingAction(purchase);
     if (!requireAuth(pending)) return 'needs-auth';
 
@@ -42,6 +47,12 @@ export function usePurchaseGate() {
       usePendingActionStore.getState().set(pending);
       router.push(VERIFICATION_ROUTE);
       return 'needs-verification';
+    }
+    if (!me.email) {
+      // Adding the email resumes the same purchase when it completes.
+      usePendingActionStore.getState().set(pending);
+      router.push(ADD_EMAIL_ROUTE);
+      return 'needs-email';
     }
     return 'ready';
   };
