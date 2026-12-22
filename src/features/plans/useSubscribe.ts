@@ -33,11 +33,12 @@ export function useSubscribe() {
   const focused = useIsFocused();
   const status = useSessionStore((s) => s.status);
   const pending = usePendingActionStore((s) => s.action);
+  const held = usePendingActionStore((s) => s.held);
   useEffect(() => {
-    if (!focused || status !== 'authenticated' || pending?.type !== 'subscribe') return;
+    if (!focused || held || status !== 'authenticated' || pending?.type !== 'subscribe') return;
     usePendingActionStore.getState().set(null);
     void startRef.current(pending.planName, pending.duration);
-  }, [focused, status, pending]);
+  }, [focused, held, status, pending]);
 
   return start;
 }

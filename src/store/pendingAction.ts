@@ -19,12 +19,24 @@ export type PendingAction =
 
 type PendingState = {
   action: PendingAction | null;
+  /**
+   * The action waits for a step screen (verification, add email) that hasn't opened yet. While
+   * held, the purchase screen must not resume it: it is still in front for a moment after
+   * `router.push`, and resuming then opened the step screen twice (2026-12-22 bug).
+   */
+  held: boolean;
   set: (action: PendingAction | null) => void;
+  /** Store the action for a step screen; it stays held until that screen calls `release`. */
+  hold: (action: PendingAction) => void;
+  release: () => void;
 };
 
 export const usePendingActionStore = create<PendingState>()((set) => ({
   action: null,
-  set: (action) => set({ action }),
+  held: false,
+  set: (action) => set({ action, held: false }),
+  hold: (action) => set({ action, held: true }),
+  release: () => set({ held: false }),
 }));
 
 export const SIGN_IN_ROUTE = '/sign-in' as Href;
@@ -52,13 +64,14 @@ export function useResumePendingAction<T extends PendingAction['type']>(
 ) {
   const status = useSessionStore((s) => s.status);
   const action = usePendingActionStore((s) => s.action);
+  const held = usePendingActionStore((s) => s.held);
   useEffect(() => {
-    if (status !== 'authenticated' || !action || action.type !== type) return;
+    if (status !== 'authenticated' || held || !action || action.type !== type) return;
     usePendingActionStore.getState().set(null);
     handler(action as Extract<PendingAction, { type: T }>);
     // handler identity is intentionally ignored; the action is consumed once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, action, type]);
+  }, [status, action, type, held]);
 }
 
 /** Cancel (user closed sign-in without signing in). */

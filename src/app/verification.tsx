@@ -32,7 +32,7 @@ import {
   startSigning,
 } from '@/features/esign/esign';
 import { verificationStatus } from '@/features/purchase/usePurchaseGate';
-import { clearPendingAction } from '@/store/pendingAction';
+import { clearPendingAction, usePendingActionStore } from '@/store/pendingAction';
 import { useSessionStore, useUser } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
 
@@ -78,6 +78,12 @@ export default function VerificationScreen() {
       })();
     }, []),
   );
+
+  // The purchase that sent the user here was held until this screen opened; from now on the
+  // purchase screen may resume it when it is in front again.
+  useEffect(() => {
+    usePendingActionStore.getState().release();
+  }, []);
 
   // Leaving before finishing cancels the purchase that sent the user here. This runs on
   // `beforeRemove`, i.e. before the screen underneath is focused again, so it can't restart

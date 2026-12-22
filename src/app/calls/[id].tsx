@@ -95,12 +95,13 @@ export default function CallDetailsScreen() {
   const focused = useIsFocused();
   const status = useSessionStore((s) => s.status);
   const pending = usePendingActionStore((s) => s.action);
+  const held = usePendingActionStore((s) => s.held);
   useEffect(() => {
-    if (!focused || status !== 'authenticated') return;
+    if (!focused || held || status !== 'authenticated') return;
     if (pending?.type !== 'unlockCall' || pending.callId !== id) return;
     usePendingActionStore.getState().set(null);
     void startRef.current();
-  }, [focused, status, pending, id]);
+  }, [focused, held, status, pending, id]);
 
   function refreshAfterUnlock() {
     sheetRef.current?.dismiss();

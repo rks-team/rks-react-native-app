@@ -43,14 +43,14 @@ export function usePurchaseGate() {
     if (!me) return 'error';
 
     if (!verificationStatus(me).verified) {
-      // Verification resumes the same purchase when it completes.
-      usePendingActionStore.getState().set(pending);
+      // Verification resumes the same purchase when it completes (held until it opens).
+      usePendingActionStore.getState().hold(pending);
       router.push(VERIFICATION_ROUTE);
       return 'needs-verification';
     }
     if (!me.email) {
-      // Adding the email resumes the same purchase when it completes.
-      usePendingActionStore.getState().set(pending);
+      // Adding the email resumes the same purchase when it completes (held until it opens).
+      usePendingActionStore.getState().hold(pending);
       router.push(ADD_EMAIL_ROUTE);
       return 'needs-email';
     }

@@ -7,7 +7,7 @@ import { toApiError } from '@/api/errors';
 import { Button, Card, Header, OTPInput, Screen, Text, TextInput, toast } from '@/components/ui';
 import { FormNotice } from '@/features/auth/AuthScaffold';
 import { normaliseEmail, validateEmail, validateOtp } from '@/features/auth/validation';
-import { clearPendingAction } from '@/store/pendingAction';
+import { clearPendingAction, usePendingActionStore } from '@/store/pendingAction';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme';
 
@@ -25,6 +25,12 @@ export default function AddEmailScreen() {
   const [errors, setErrors] = useState<{ email?: string; otp?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const done = useRef(false);
+
+  // The purchase that sent the user here was held until this screen opened; from now on the
+  // purchase screen may resume it when it is in front again.
+  useEffect(() => {
+    usePendingActionStore.getState().release();
+  }, []);
 
   const navigation = useNavigation() as unknown as {
     addListener: (type: 'beforeRemove', listener: () => void) => () => void;
