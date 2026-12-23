@@ -15,6 +15,9 @@ const APP_ENV = (process.env.EXPO_PUBLIC_APP_ENV ?? 'development') as
   'development' | 'preview' | 'production';
 const IS_PROD = APP_ENV === 'production';
 
+// EAS project (expo.dev/@rajesh2609/rks), created 2026-12-14
+const EAS_PROJECT_ID = '3a15cfa0-4536-4bfa-878d-f9fc94ca71ae';
+
 // Brand colours (RKS-Brandbook.pdf): warm white background, dark ground for dark mode.
 const BRAND_BACKGROUND = '#F8F8F7';
 const BRAND_DARK_GROUND = '#070E12';
@@ -26,6 +29,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'rks',
   scheme: 'rks',
   version: '1.22', // versionName; old Capacitor app is 1.19, 1.20 = build 21, 1.21 = 22/23, 1.22 = 24
+  // OTA updates (EAS Update, docs/ota-updates.md). An update only reaches apps with the same `version`,
+  // so raise `version` whenever a store release changes anything native (packages, plugins, permissions, icons).
+  runtimeVersion: { policy: 'appVersion' },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   // Generated from the brand logo by `npm run generate:icons` (T1.2.11).
@@ -36,7 +43,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Never go below 19: the backend sends the weekly quiz push only to builds >= 19 (both platforms).
     // Starts at 25, after Android's 24. 1.0 (1) was the rejected submission.
     // 25 was refused by App Store Connect (error 90683, missing photo library text).
-    buildNumber: '27',
+    buildNumber: '28', // 28 = first iOS build with OTA updates
     supportsTablet: false,
     // T8.3 Sign in with Apple: adds the com.apple.developer.applesignin entitlement (capability on com.nxt.rks, B22).
     usesAppleSignIn: true,
@@ -59,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.nxt.rks',
     // Firebase (FCM) config from the existing Firebase project; git-ignored, provide it as an EAS file secret.
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
-    versionCode: 24, // old Capacitor app is 1.19 (build 20); 1.20 = 21; 1.21 = 22 (internal only), 23; 1.22 = 24. Bump by hand for every Play upload.
+    versionCode: 25, // 25 = first Android build with OTA updates; old Capacitor app is 1.19 (build 20); 1.20 = 21; 1.21 = 22 (internal only), 23; 1.22 = 24. Bump by hand for every Play upload.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
@@ -157,7 +164,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: 'rajesh2609',
   extra: {
     appEnv: APP_ENV,
-    // EAS project (expo.dev/@rajesh2609/rks), created 2026-12-14
-    eas: { projectId: '3a15cfa0-4536-4bfa-878d-f9fc94ca71ae' },
+    eas: { projectId: EAS_PROJECT_ID },
   },
 });

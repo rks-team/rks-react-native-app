@@ -1,5 +1,6 @@
 import * as Application from 'expo-application';
 import { type Href, router } from 'expo-router';
+import * as Updates from 'expo-updates';
 import { Linking, View } from 'react-native';
 
 import {
@@ -23,6 +24,12 @@ import { useIsSignedIn, useUser } from '@/store/sessionStore';
 import { type ThemePreference, useThemeStore } from '@/store/themeStore';
 import { useTheme } from '@/theme';
 import { visibleEmail } from '@/features/auth/appleEmail';
+
+/** Short code of the OTA update in use; empty when the app runs the code it was built with. */
+const OTA_LABEL =
+  Updates.isEnabled && !Updates.isEmbeddedLaunch && Updates.updateId
+    ? ` · update ${Updates.updateId.slice(0, 8)}`
+    : '';
 
 /** T3.8.1 Profile (flows §11). */
 export default function ProfileScreen() {
@@ -180,6 +187,7 @@ export default function ProfileScreen() {
       <View style={{ gap: spacing.xs, alignItems: 'center' }}>
         <Text variant="small" color="muted">
           Version {Application.nativeApplicationVersion ?? '—'} ({Application.nativeBuildVersion ?? '—'})
+          {OTA_LABEL}
         </Text>
         <SebiLine />
       </View>
