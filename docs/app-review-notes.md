@@ -1,0 +1,63 @@
+# App Review notes (iOS)
+
+For App Store Connect → the app → version page → **App Review Information** (T8.7.7, T8.6.2).
+
+## Fill in there, never in this file
+
+- **Sign-in required:** on. Username `appreview@rajeshkumarsodhani.com`, password = the demo user password you chose.
+- **Notes:** paste the block below and replace the three `[[…]]` parts (admin password, recording, recording's test-payment line if it doesn't apply).
+- **Contact:** a name, phone number and email that someone answers during review.
+- **Attachments:** the SEBI registration certificate (PDF, B23) and the screen recording from a real iPhone.
+
+## Notes to paste (App Store Connect allows 4,000 characters)
+
+```text
+Thank you for reviewing our app. The previous submission, 1.0 (1), was returned under 2.1 asking for more information. The answers are below.
+
+1. PURPOSE AND AUDIENCE
+The app gives adult investors in India research on Indian stock markets, published by Rajesh Kumar Sodhani, a SEBI Registered Research Analyst (INH000011936). Users read research calls, join membership plans and take part in market quizzes. The app does not place trades or hold customer money.
+
+2. DEMO ACCOUNTS (live server)
+User: appreview@rajeshkumarsodhani.com, password in the Sign-In Information fields.
+It has an active quarterly membership and two unlocked calls, and investor verification is already done.
+Admin: appreview-admin@rajeshkumarsodhani.com, password [[ADMIN PASSWORD]]
+The admin account is read-only so that real customers are not affected. Its customer list shows sample customers only, and saving a change shows a message that changes are turned off.
+The demo user's email, phone and password cannot be changed, so the login keeps working.
+
+3. WHERE TO FIND THINGS
+Use the menu to open each section.
+- Paid content: Calls (unlocked calls open in full), and Plans for the membership.
+- Admin: sign in with the admin account and open Admin.
+- Delete account: Profile > Delete Account. The account is signed out at once and can be restored by signing in within 48 hours, then it is closed.
+- Sign in with Apple is offered next to Google and email sign-in.
+
+4. PAYMENTS
+The iOS app does not take payments and does not use In-App Purchase. "Unlock Call", and "Continue on Website" on a plan, open our website https://try.rajeshkumarsodhani.com in Safari. The user is signed in there with a one-time code and pays through Razorpay. The purchase is then available in the app. Prices are shown in the app in Indian rupees.
+The website takes real payments, so please do not complete one. The demo user already has paid content.
+
+5. INVESTOR VERIFICATION
+Before a first purchase, SEBI rules require us to collect the user's PAN and date of birth and a signed agreement (Aadhaar e-sign through Digio). This is asked for only when buying, not to browse the app.
+
+6. EXTERNAL SERVICES
+Our own backend server; Razorpay (website payments); Digio (e-sign); Google Sign-In and Sign in with Apple; Apple Push Notification service.
+
+7. REGIONS
+The app works the same in every region. The research covers Indian markets, and purchases need an Indian PAN and Aadhaar.
+
+8. REGULATION
+SEBI Research Analyst registration INH000011936. The certificate is attached.
+
+9. SCREEN RECORDING
+[[LINK OR "Attached"]]. Recorded on an iPhone from launch: sign up, sign in, paid content, a website purchase and account deletion. [[The purchase and the admin posting a call were recorded on our test server with a test payment.]]
+```
+
+## Check before submitting
+
+- [ ] Rerun `seedDemoAccounts.js` on production, then sign in to both accounts on the TestFlight build.
+- [ ] Both demo passwords are in App Store Connect only.
+- [ ] A person who knows the business confirms sections 1, 5, 7 and 8 (audience, SEBI rules, regions, registration holder).
+- [ ] The certificate's name matches, or a document links it to the App Store team, Sodhani Capital Limited.
+
+## Known risk: guideline 3.1.1
+
+The client accepted this on 2026-12-17 (D10). Apple may reject buttons that lead to a website payment for digital content. The notes describe the flow openly. If Apple rejects it, the fallback is to remove the buy buttons on iOS and let users read what they already bought. That fallback is **not built yet**.

@@ -2,14 +2,36 @@
 
 Last updated 2026-12-22. Read this first in a new chat. It covers what is live, what is not yet deployed, and how the iOS release and the Apple demo accounts get set up.
 
+## ✅ Done (2026-12-22): production backend is live
+
+- **Live now:** `22dec_with_ios_changes.zip` (backend `main` `6b70710`) on the production server, `brown-bison-509856.hostingersite.com`, with the 7 Apple settings (`APNS_KEY_P8` / `APPLE_KEY_P8` inline).
+- **Rollback:** `14dec.zip` (`6f684ac`).
+- **Backup** before the deploy: `~/Desktop/rks-prod-backup-22dec`, made with `mongodump`. Production is on the FREE Atlas tier, which has no snapshots. The production database is also named `test`; check the cluster in `MONGO_URI` before running any script.
+- **Checked after the deploy:** the API, sockets and CORS; the live website (login, e-sign start, Razorpay opens); the Play Store Android app (login, purchase up to payment).
+- **`migrateUserIndexes.js` on production:**
+  - 750 users backfilled;
+  - final indexes: `_id_`, `accountStatus_1`, `deletionScheduledFor_1`, `unique_active_googleId`, `isDemo_1`, `unique_active_email_v2`, `unique_active_appleId`.
+- **`seedDemoAccounts.js` on production:** demo user on a quarterly "Cash Premium Group" with 2 unlocked calls; read-only demo admin; 5 sample customers.
+- **Open (security):** rotate the production database password in Atlas, update `MONGO_URI` in hPanel, and consider restricting Atlas Network Access.
+
+## ✅ Fixed (2026-12-23): iOS app icon
+
+`assets/images/icon.png` was corrupted (striped and tripled) because `scripts/generate-icons.mjs` saved it with jimp's `.rgba(false)`. It now uses `.colorType(2)`: a clean 1024×1024 image with no alpha channel. Android icons were not affected. A new native build is needed to see it on the iPhone.
+
+## ✅ Done (2026-12-23): checkout website is live
+
+- `feature/ios-checkout` was merged into `rks_frontend` `main` (`2b85e86`, fast-forward from `f82de74`). Vercel deploys `main` to `try.rajeshkumarsodhani.com`, the live customer website. Rollback: Vercel Instant Rollback to the `f82de74` deployment.
+- `rajeshkumarsodhani.com` is the separate marketing site (`rks-website`).
+- App Review notes: `docs/app-review-notes.md`.
+
 ## 1. What is live right now
 
 | Part | Live version | Where the code is |
 |---|---|---|
-| Backend (production server) | commit `6f684ac` ("Realtime feed, e-sign signing URL, mobile sync and quiz winner fix"). Checked: `full rks/backend zip/14dec.zip` is byte-identical to this commit. | `full rks/rks_backend` |
+| Backend (production server) | since 2026-12-22: commit `6b70710` (`22dec_with_ios_changes.zip`); before that `6f684ac` ("Realtime feed, e-sign signing URL, mobile sync and quiz winner fix"). (`14dec.zip` is byte-identical to `6f684ac`; kept as the rollback.) | `full rks/rks_backend` |
 | Android app (Play Store) | 1.22, versionCode 24, commit `722e180` | `full rks/rks_react_native_project` |
 | Old app | 1.19 (Capacitor, `rks_mobile`). Some users may still have it. | — |
-| Website (rajeshkumarsodhani.com) | `main` at `f82de747f099a45d20c53992eafaefd68f82ab65` | `~/Documents/GitHub/rks_frontend` (NOT `full rks/rks_websites/rks_frontend`) |
+| Customer website (try.rajeshkumarsodhani.com) | `main` at `2b85e86` since 2026-12-23; before that `f82de74` | `~/Documents/GitHub/rks_frontend` (NOT `full rks/rks_websites/rks_frontend`) |
 | Admin website | unchanged | `full rks/rks_admin` |
 | iOS app | not released. The first submission, 1.0 (1), was rejected. | same app repo |
 
@@ -95,6 +117,9 @@ The admin website gets the same read-only behaviour automatically.
 **Setup script** (`src/scripts/seedDemoAccounts.js`): safe to re-run. It creates or resets both accounts and the made-up data. Passwords come from environment variables, never from the code.
 
 ## 5. Whole flow, in order
+
+Status 2026-12-22: steps 1–5 done. The test server passed Android 1.22, the live website and the admin site. Backend `main` = `6b70710`; production zip = `backend zip/22dec_with_ios_changes.zip`. Next: step 6, back up the production DB.
+
 
 The backend is deployed ONCE, with the demo code included, so production is only touched once.
 

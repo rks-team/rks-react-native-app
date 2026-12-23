@@ -33,8 +33,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: 'com.nxt.rks', // confirm with the App Store Connect record (B06)
     // T8.1.1: bump for every App Store Connect upload of the same version (like android.versionCode).
-    // 1.0 (1) was the rejected submission; 1.22 starts a new version, so build 1 is free again.
-    buildNumber: '1',
+    // Never go below 19: the backend sends the weekly quiz push only to builds >= 19 (both platforms).
+    // Starts at 25, after Android's 24. 1.0 (1) was the rejected submission.
+    buildNumber: '25',
     supportsTablet: false,
     // T8.3 Sign in with Apple: adds the com.apple.developer.applesignin entitlement (capability on com.nxt.rks, B22).
     usesAppleSignIn: true,

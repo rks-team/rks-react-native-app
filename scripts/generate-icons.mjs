@@ -77,7 +77,9 @@ function roundedPlate(width, height, r, color) {
 const logo = trim(whiteToAlpha(await Jimp.read(src)));
 
 // iOS / generic icon: opaque white square, logo at 80% width (iOS applies its own corner mask).
-await placed(logo, 0.8, WHITE).rgba(false).writeAsync(out('icon.png'));
+// The App Store rejects icons with an alpha channel, so write RGB (colour type 2). Don't use
+// `.rgba(false)`: it makes jimp read the RGBA pixels as RGB, which produces a garbled image.
+await placed(logo, 0.8, WHITE).colorType(2).writeAsync(out('icon.png'));
 
 // Android adaptive foreground: the logo's bounding box must fit inside the 66% safe-zone circle
 // (launchers crop to circles/squircles); 0.5 keeps the wide wordmark's corners inside it.
