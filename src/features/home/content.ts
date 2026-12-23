@@ -63,8 +63,11 @@ export const PLAN_GROUPS: { title: string; features: string[]; badge?: string }[
 export const CONTACT = {
   email: 'raj.sodhani2609@gmail.com',
   phone: '+91 92516 72871',
-  phoneHref: 'tel:+919251672871',
+  phoneHref: 'tel:+919251672871' as const,
 };
+
+/** App Store 5.1.1(i): the policy must be easy to reach inside the app too (Profile, Create Account). */
+export const PRIVACY_POLICY_URL = 'https://rajeshkumarsodhani.com/privacy-policy';
 
 export const SOCIAL_LINKS: { label: string; url: string; icon: IconName }[] = [
   {

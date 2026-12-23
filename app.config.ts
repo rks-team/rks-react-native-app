@@ -35,7 +35,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // T8.1.1: bump for every App Store Connect upload of the same version (like android.versionCode).
     // Never go below 19: the backend sends the weekly quiz push only to builds >= 19 (both platforms).
     // Starts at 25, after Android's 24. 1.0 (1) was the rejected submission.
-    buildNumber: '25',
+    // 25 was refused by App Store Connect (error 90683, missing photo library text).
+    buildNumber: '27',
     supportsTablet: false,
     // T8.3 Sign in with Apple: adds the com.apple.developer.applesignin entitlement (capability on com.nxt.rks, B22).
     usesAppleSignIn: true,
@@ -43,6 +44,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // T8.1.1: the app only uses standard HTTPS/TLS, which is exempt from export compliance.
       // Sets ITSAppUsesNonExemptEncryption = NO so App Store Connect doesn't ask on every upload.
       usesNonExemptEncryption: false,
+    },
+    // App Store Connect refuses builds whose libraries reference these APIs without a purpose text (90683).
+    // The app itself never asks for either permission: photos come from expo-image / expo-video /
+    // expo-file-system / Razorpay, location from Razorpay (not opened on iOS, T8.7).
+    infoPlist: {
+      NSPhotoLibraryUsageDescription:
+        'RKS only uses photos you choose yourself, for example to attach one to a post.',
+      NSLocationWhenInUseUsageDescription:
+        'RKS does not need your location. A payment library included in the app may ask for it during a payment.',
     },
   },
   android: {

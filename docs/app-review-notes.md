@@ -28,6 +28,7 @@ The demo user's email, phone and password cannot be changed, so the login keeps 
 Use the menu to open each section.
 - Paid content: Calls (unlocked calls open in full), and Plans for the membership.
 - Admin: sign in with the admin account and open Admin.
+- Privacy policy: Profile > Privacy Policy.
 - Delete account: Profile > Delete Account. The account is signed out at once and can be restored by signing in within 48 hours, then it is closed.
 - Sign in with Apple is offered next to Google and email sign-in.
 

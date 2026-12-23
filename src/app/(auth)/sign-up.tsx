@@ -9,7 +9,7 @@ import { Button, PasswordInput, Text, TextInput, toast, useIsOffline } from '@/c
 import { AUTH_ROUTES, setRestoreCredentials, useAuthExit } from '@/features/auth/authFlow';
 import { AppleSignInButton } from '@/features/auth/AppleSignIn';
 import { GoogleSignInButton, googleSignInAvailable } from '@/features/auth/GoogleSignIn';
-import { AuthScaffold, FormNotice } from '@/features/auth/AuthScaffold';
+import { AuthScaffold, FormNotice, TextLink } from '@/features/auth/AuthScaffold';
 import {
   normaliseEmail,
   normaliseMobile,
@@ -19,6 +19,8 @@ import {
   validateName,
   validateNewPassword,
 } from '@/features/auth/validation';
+import { PRIVACY_POLICY_URL } from '@/features/home/content';
+import { openLink } from '@/lib/links';
 import { useTheme } from '@/theme';
 
 type Fields = { name: string; email: string; mobile: string; password: string };
@@ -227,6 +229,7 @@ export default function SignUpScreen() {
           fullWidth
           onPress={() => router.replace(AUTH_ROUTES.signIn)}
         />
+        <TextLink label="Privacy Policy" onPress={() => void openLink(PRIVACY_POLICY_URL)} />
       </View>
     </AuthScaffold>
   );

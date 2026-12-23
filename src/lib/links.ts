@@ -1,5 +1,6 @@
 import { type Href, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { Linking } from 'react-native';
 
 import { env } from '@/config/env';
 
@@ -62,6 +63,20 @@ export async function openLink(url: string | null | undefined) {
     return;
   }
   logger.warn('links', `ignored non-https link: ${url}`);
+}
+
+/**
+ * Email or call our own contact details (`mailto:` / `tel:`). Separate from openLink, which gets URLs
+ * from pushes and popups and must keep ignoring other schemes. False when no app can open it.
+ */
+export async function openContact(url: `mailto:${string}` | `tel:${string}`): Promise<boolean> {
+  try {
+    await Linking.openURL(url);
+    return true;
+  } catch (e) {
+    logger.warn('links', `could not open ${url}`, e);
+    return false;
+  }
 }
 
 /** Push payload → screen (guide §12, api-contract §14). */

@@ -15,8 +15,10 @@ import {
   Text,
 } from '@/components/ui';
 import { useSignOut } from '@/features/auth/useSignOut';
+import { PRIVACY_POLICY_URL } from '@/features/home/content';
 import { MenuGroup, MenuRow } from '@/features/profile/MenuRow';
 import { VERIFICATION_ROUTE, verificationStatus } from '@/features/purchase/usePurchaseGate';
+import { openLink } from '@/lib/links';
 import { useIsSignedIn, useUser } from '@/store/sessionStore';
 import { type ThemePreference, useThemeStore } from '@/store/themeStore';
 import { useTheme } from '@/theme';
@@ -152,6 +154,11 @@ export default function ProfileScreen() {
         <Label>Support</Label>
         <MenuGroup>
           <MenuRow icon="help-buoy-outline" label="Contact & Support" onPress={go('/support')} />
+          <MenuRow
+            icon="document-text-outline"
+            label="Privacy Policy"
+            onPress={() => void openLink(PRIVACY_POLICY_URL)}
+          />
         </MenuGroup>
       </View>
 
