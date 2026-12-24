@@ -7,7 +7,7 @@ For App Store Connect → the app → version page → **App Review Information*
 - **Sign-in required:** on. Username `appreview@rajeshkumarsodhani.com`, password = the demo user password you chose.
 - **Notes:** paste the block below and replace `[[ADMIN PASSWORD]]`, the only part to fill in.
 - **Contact:** a name, phone number and email that someone answers during review.
-- **Attachments:** the SEBI registration certificate (PDF, B23) and the screen recording from a real iPhone (`rks-app-review-recording.mp4`, kept outside git in `full rks/app-review-recording/`). Keep the recording private: it shows paid calls.
+- **Attachments:** App Store Connect takes one file here: the SEBI registration certificate (PDF, B23). Send the screen recording from a real iPhone as an attachment to a reply under **App Review**, before resubmitting (`rks-app-review-recording.mp4`, kept outside git in `full rks/app-review-recording/`). Keep the recording private: it shows paid calls.
 
 ## Notes to paste (App Store Connect allows 4,000 characters)
 
@@ -15,7 +15,8 @@ For App Store Connect → the app → version page → **App Review Information*
 Thank you for reviewing our app. The previous submission, 1.0 (1), was returned under 2.1 asking for more information. The answers are below.
 
 1. PURPOSE AND AUDIENCE
-The app gives adult investors in India research on Indian stock markets, published by Rajesh Kumar Sodhani, a SEBI Registered Research Analyst (INH000011936). Users read research calls, join membership plans and take part in market quizzes. The app does not place trades or hold customer money.
+The app gives adult investors in India research on Indian stock markets, published by Rajesh Kumar Sodhani, a SEBI Registered Research Analyst (INH000011936). Users read research calls and join membership plans. It solves a common problem: many investors rely on unverified tips. The app gives them research from a registered analyst in one place, with alerts when new research is published. The app does not place trades or hold customer money.
+The app also contains market quizzes (a live quiz and a weekly video quiz). They are currently switched off from our server, so they do not appear in the app.
 
 2. DEMO ACCOUNTS (live server)
 User: appreview@rajeshkumarsodhani.com, password in the Sign-In Information fields.
@@ -49,7 +50,7 @@ The app works the same in every region. The research covers Indian markets, and 
 SEBI Research Analyst registration INH000011936. The certificate is attached.
 
 9. SCREEN RECORDING
-Attached. Recorded on an iPhone with version 1.22 (28), in three parts joined into one video:
+Attached to our reply in the App Review messages for this app. Recorded on an iPhone with version 1.22 (28), in three parts joined into one video:
 - New user: opening the app, sign up, email code, and account deletion.
 - Demo user: sign in, paid calls opened in full, plans, membership chat, privacy policy, sign out.
 - Demo admin (read-only): sign in, sample customers, reports, the form for posting a call, sign out.

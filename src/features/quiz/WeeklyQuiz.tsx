@@ -4,7 +4,7 @@ import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { type Href, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { queryKeys, videoQuizApi } from '@/api/endpoints';
@@ -263,6 +263,7 @@ function LiveQuizFlow({ quiz, onSubmitted }: { quiz: VideoQuiz; onSubmitted: () 
         <Rule icon="time-outline" text="Leaving the app does not pause the timer." />
         <Button title="Start Quiz" arrow fullWidth onPress={() => void start()} />
       </Sheet>
+      <ContestRules prize={quiz.prize} />
     </View>
   );
 }
@@ -274,6 +275,34 @@ function Rule({ icon, text }: { icon: Parameters<typeof Icon>[0]['name']; text: 
       <Icon name={icon} size={20} color="primary" />
       <Text style={styles.flex}>{text}</Text>
     </View>
+  );
+}
+
+/**
+ * iOS only: App Review Guideline 5.3 asks for contest rules in the app, with a statement that Apple
+ * is not a sponsor. Keep in step with `endQuiz` in the backend's videoQuiz.controller.js.
+ */
+function ContestRules({ prize }: { prize: VideoQuizPrize | null }) {
+  const { spacing } = useTheme();
+  if (Platform.OS !== 'ios') return null;
+  const rules = [
+    'Free to enter with an RKS account. No purchase is needed. One entry per account.',
+    'The highest score wins. If scores are equal, the lowest total time wins, then the earliest entry. The winner needs at least one correct answer.',
+    prize?.enabled
+      ? 'The prize is a discount code for the winner’s own account. It cannot be exchanged for cash.'
+      : 'There is no prize for this quiz.',
+    'The winner is shown on this screen when the quiz ends.',
+    'This quiz is run by Rajesh Kumar Sodhani. Apple is not a sponsor of this quiz and is not involved in it in any way.',
+  ];
+  return (
+    <Card style={{ gap: spacing.sm }}>
+      <Label>Quiz rules</Label>
+      {rules.map((rule) => (
+        <Text key={rule} variant="small" color="muted">
+          {rule}
+        </Text>
+      ))}
+    </Card>
   );
 }
 
@@ -542,6 +571,8 @@ function Results({ quiz, attempt }: { quiz: VideoQuiz; attempt: VideoQuizAttempt
           ))}
         </Card>
       ) : null}
+
+      <ContestRules prize={quiz.prize} />
 
       {attempt ? <Scorecard quiz={quiz} attempt={attempt} /> : null}
     </View>
