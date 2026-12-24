@@ -5,9 +5,9 @@ For App Store Connect → the app → version page → **App Review Information*
 ## Fill in there, never in this file
 
 - **Sign-in required:** on. Username `appreview@rajeshkumarsodhani.com`, password = the demo user password you chose.
-- **Notes:** paste the block below and replace the three `[[…]]` parts (admin password, recording, recording's test-payment line if it doesn't apply).
+- **Notes:** paste the block below and replace `[[ADMIN PASSWORD]]`, the only part to fill in.
 - **Contact:** a name, phone number and email that someone answers during review.
-- **Attachments:** the SEBI registration certificate (PDF, B23) and the screen recording from a real iPhone.
+- **Attachments:** the SEBI registration certificate (PDF, B23) and the screen recording from a real iPhone (`rks-app-review-recording.mp4`, kept outside git in `full rks/app-review-recording/`). Keep the recording private: it shows paid calls.
 
 ## Notes to paste (App Store Connect allows 4,000 characters)
 
@@ -49,7 +49,11 @@ The app works the same in every region. The research covers Indian markets, and 
 SEBI Research Analyst registration INH000011936. The certificate is attached.
 
 9. SCREEN RECORDING
-[[LINK OR "Attached"]]. Recorded on an iPhone from launch: sign up, sign in, paid content, a website purchase and account deletion. [[The purchase and the admin posting a call were recorded on our test server with a test payment.]]
+Attached. Recorded on an iPhone with version 1.22 (28), in three parts joined into one video:
+- New user: opening the app, sign up, email code, and account deletion.
+- Demo user: sign in, paid calls opened in full, plans, membership chat, privacy policy, sign out.
+- Demo admin (read-only): sign in, sample customers, reports, the form for posting a call, sign out.
+No purchase was made in the recording. A few seconds showing the phone's saved passwords were removed.
 ```
 
 ## Check before submitting

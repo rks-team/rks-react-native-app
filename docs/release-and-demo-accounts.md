@@ -100,7 +100,8 @@ Design:
 - change password, email and phone are blocked with a clear message;
 - account deletion works for real, because Apple checks it; the setup script recreates the account;
 - left out of live quiz leaderboards;
-- the buy flow is visible; nobody is charged unless a payment is completed.
+- the buy flow is visible; nobody is charged unless a payment is completed;
+- screen recording is allowed on Calls, Call Details and the membership chat (`src/lib/screenCapture.ts`), so the App Review recording can show paid content. It stays blocked for everyone else.
 
 **Demo admin** (`isDemo: true`, role `admin`):
 - Inside `adminProtect`: a demo account making a non-GET request gets 403 `DEMO_READ_ONLY`. This blocks every admin change and every push to real users. Sockets only let the admin watch, so they need no change.

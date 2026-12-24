@@ -25,7 +25,7 @@ stocks,equity,nifty,banknifty,options,research,analyst,market,investing,nse,bse,
 **Description** (4,000 max)
 
 ```text
-RKS brings you stock market research from Rajesh Kumar Sodhani, a SEBI Registered Research Analyst (INH000011936) with more than 35 years in the Indian capital markets.
+RKS brings you stock market research from Rajesh Kumar Sodhani, a SEBI Registered Research Analyst (INH000011936) with over 36 years in the Indian capital markets.
 
 RESEARCH CALLS
 See new calls as they are published. Unlock a single call, or follow updates on calls you already have.
